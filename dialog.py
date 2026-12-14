@@ -617,10 +617,10 @@ class ParcelDialog(QWidget):
 
     def _retranslate_ui(self):
         self.intro.setText(self.tr(
-            "全美通用 Parcel/APN 地块管理器（内置 16 个全州官方源 + 18 个核心县源，覆盖全美 50 州）。支持点击高亮预览、连续取地块、批量 APN 导出及 GPKG/SHP/DXF。",
-            "Nationwide US Parcel/APN Manager (16 official statewide + 18 major county services + 50-state discovery). Live map preview, continuous pick, batch APNs & GPKG/SHP/DXF export.",
-            "Gestor Nacional de Parcelas/APN de EE. UU. (16 fuentes estatales + 18 condales + 50 estados). Vista previa en mapa, selección continua, lotes APN y exportación GPKG/SHP/DXF.",
-            "Gestionnaire national de parcelles/APN US (16 sources d'État + 18 comtés + 50 États). Aperçu carte, clic continu, lot APN et export GPKG/SHP/DXF.",
+            "全美通用 Parcel/APN 地块管理器（内置 16 个全州官方源 + 21 个核心县源，覆盖全美 50 州）。支持点击高亮预览、连续取地块、批量 APN 导出及 GPKG/SHP/DXF。",
+            "Nationwide US Parcel/APN Manager (16 official statewide + 21 major county services + 50-state discovery). Live map preview, continuous pick, batch APNs & GPKG/SHP/DXF export.",
+            "Gestor Nacional de Parcelas/APN de EE. UU. (16 fuentes estatales + 21 condales + 50 estados). Vista previa en mapa, selección continua, lotes APN y exportación GPKG/SHP/DXF.",
+            "Gestionnaire national de parcelles/APN US (16 sources d'État + 21 comtés + 50 États). Aperçu carte, clic continu, lot APN et export GPKG/SHP/DXF.",
         ))
         self.btn_basemap.setText(self.tr("卫星底图", "Satellite Basemap", "Mapa Base", "Fond Carte"))
         self.btn_basemap.setToolTip(self.tr(
@@ -674,7 +674,7 @@ class ParcelDialog(QWidget):
         self.chk_label.setText(self.tr("显示 APN 数字（实时开关）", "Show APN labels (live toggle)", "Mostrar etiquetas APN (en vivo)", "Afficher étiquettes APN (en direct)"))
         self.btn_load.setText(self.tr("加载选中地块", "Load Selected Parcel", "Cargar Parcela Seleccionada", "Charger la Parcelle Sélectionnée"))
 
-        self.online_source_box.setTitle(self.tr("1. 全美在线数据源（34 个内置官方源 + 50 州自动发现）", "1. Nationwide US Data Source (34 Verified Sources + 50-State Discovery)", "1. Fuente de EE. UU. (34 fuentes verificadas + 50 estados)", "1. Source US (34 sources vérifiées + 50 États)"))
+        self.online_source_box.setTitle(self.tr("1. 全美在线数据源（37 个内置官方源 + 50 州自动发现）", "1. Nationwide US Data Source (37 Verified Sources + 50-State Discovery)", "1. Fuente de EE. UU. (37 fuentes verificadas + 50 estados)", "1. Source US (37 sources vérifiées + 50 États)"))
         self.lbl_source.setText(self.tr("数据源：", "Source:", "Fuente:", "Source :"))
         self.lbl_url.setText(self.tr("图层 URL：", "Layer URL:", "URL de capa:", "URL couche :"))
         self.lbl_epsg.setText(self.tr("服务 EPSG：", "Service EPSG:", "EPSG:", "EPSG :"))
@@ -685,10 +685,10 @@ class ParcelDialog(QWidget):
         self.service_url.setPlaceholderText(self.tr("ArcGIS 图层 URL，例如 https://.../FeatureServer/0", "ArcGIS layer URL, e.g. https://.../FeatureServer/0", "URL de capa ArcGIS, ej. https://.../FeatureServer/0", "URL de couche ArcGIS, ex. https://.../FeatureServer/0"))
         self._rebuild_source_combo()
         self.online_info.setText(self.tr(
-            "内置 TX/FL/NY/CO/WA/WI/NJ/UT/VA/IN/MA/CT/MN/AR/ID/DE 全州源与 AZ/CA 县源；其余州自动空间校验匹配县级公开源，也支持收藏自定义 URL。",
-            "Built-in statewide sources for TX, FL, NY, CO, WA, WI, NJ, UT, VA, IN, MA, CT, MN, AR, ID, DE + AZ/CA counties; spatially verified county discovery & custom bookmarks.",
-            "Fuentes estatales integradas para 16 estados + condados AZ/CA; descubrimiento verificado para otros estados y marcadores personalizados.",
-            "Sources d'État intégrées pour 16 États + comtés AZ/CA ; découverte vérifiée pour les autres États et favoris personnalisés.",
+            "内置 NC/FL/NY/CO/WA/WI/NJ/UT/VA/IN/MA/CT/MN/AR/ID/DE 全州源与 TX/CA/AZ 核心县源；其余州自动空间校验匹配县级公开源，也支持收藏自定义 URL。",
+            "Built-in statewide sources for NC, FL, NY, CO, WA, WI, NJ, UT, VA, IN, MA, CT, MN, AR, ID, DE + TX/CA/AZ major counties; spatially verified county discovery & custom bookmarks.",
+            "Fuentes estatales integradas para 16 estados + condados TX/CA/AZ; descubrimiento verificado para otros estados y marcadores personalizados.",
+            "Sources d'État intégrées pour 16 États + comtés TX/CA/AZ ; découverte vérifiée pour les autres États et favoris personnalisés.",
         ))
 
         self.address_box.setTitle(self.tr("2. 按地址 / 文件夹 / APN / 批量 APN / 地图点击查找（支持地图预览与多选）", "2. Find Parcels by Address / Folder / APN / Batch / Map Click (Preview & Multi-Select)", "2. Buscar Parcelas por Dirección / Carpeta / APN / Lote / Mapa", "2. Chercher Parcelles par Adresse / Dossier / APN / Lot / Carte"))

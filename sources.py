@@ -1,5 +1,5 @@
 PLUGIN_NAME = "US Parcel / APN Data Manager"
-PLUGIN_VERSION = "0.8.0"
+PLUGIN_VERSION = "0.8.1"
 SETTINGS_ROOT = "ParcelAPNDataManager"
 
 ONLINE_SOFT_LIMIT = 50000
@@ -229,19 +229,19 @@ ONLINE_SOURCES = {
     "ca_los_angeles": {
         "state": "CA",
         "county": "los_angeles",
-        "label_en": "[CA] Los Angeles County (LA Metro)",
-        "label_zh": "[CA 加州] Los Angeles County（洛杉矶县）",
-        "label_es": "[CA] Condado de Los Ángeles",
-        "label_fr": "[CA] Comté de Los Angeles",
+        "label_en": "[CA] Los Angeles County (Official Assessor — 2.43M Parcels)",
+        "label_zh": "[CA 加州] Los Angeles County（洛杉矶县官方 243 万地块）",
+        "label_es": "[CA] Condado de Los Ángeles (Oficial — 2.43M parcelas)",
+        "label_fr": "[CA] Comté de Los Angeles (Officiel — 2,43M parcelles)",
         "short_name": "CA_LosAngeles",
-        "layer_url": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Zoned_Parcels_Poly/FeatureServer/0",
+        "layer_url": "https://public.gis.lacounty.gov/public/rest/services/LACounty_Cache/LACounty_Parcel/MapServer/0",
         "wkid": 3857,
-        "address_layer_url": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Zoned_Parcels_Poly/FeatureServer/0",
-        "address_field": "",
-        "address_city_field": "",
-        "address_zip_field": "",
-        "address_apn_field": "ain",
-        "apn_search_fields": ["ain", "parcel_num"],
+        "address_layer_url": "https://public.gis.lacounty.gov/public/rest/services/LACounty_Cache/LACounty_Parcel/MapServer/0",
+        "address_field": "SitusAddress",
+        "address_city_field": "SitusCity",
+        "address_zip_field": "SitusZIP",
+        "address_apn_field": "APN",
+        "apn_search_fields": ["APN", "AIN"],
         "bbox_wgs84": (-118.95, 33.70, -117.64, 34.83),
     },
     "ca_san_diego": {
@@ -301,24 +301,80 @@ ONLINE_SOURCES = {
         "bbox_wgs84": (-117.80, 33.87, -114.13, 35.81),
     },
 
-    # ---------------- Verified Statewide Official US Sources (16 States) ----------------
-    "tx_statewide": {
+    # ---------------- Texas Major Metros (Verified Queryable Official Appraisal Services) ----------------
+    "tx_harris": {
         "state": "TX",
-        "county": "*",
-        "label_en": "[TX] Texas Statewide Land Parcels (TNRIS StratMap — 254 Counties)",
-        "label_zh": "[TX 德州] 全州官方地块（TNRIS StratMap 覆盖 254 县）",
-        "label_es": "[TX] Parcelas Estatales de Texas (TNRIS StratMap — 254 condados)",
-        "label_fr": "[TX] Parcelles de l'État du Texas (TNRIS StratMap — 254 comtés)",
-        "short_name": "TX_Statewide",
-        "layer_url": "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer/0",
+        "county": "harris",
+        "label_en": "[TX] Harris County / Houston (HCAD — 1.55M Parcels)",
+        "label_zh": "[TX 德州] Harris County（休斯顿 HCAD — 155 万地块）",
+        "label_es": "[TX] Condado de Harris / Houston (HCAD — 1.55M parcelas)",
+        "label_fr": "[TX] Comté de Harris / Houston (HCAD — 1,55M parcelles)",
+        "short_name": "TX_Harris",
+        "layer_url": "https://www.gis.hctx.net/arcgishcpid/rest/services/HCAD/Parcels/MapServer/0",
+        "wkid": 2278,
+        "address_layer_url": "https://www.gis.hctx.net/arcgishcpid/rest/services/HCAD/Parcels/MapServer/0",
+        "address_field": "",
+        "address_city_field": "mail_city",
+        "address_zip_field": "mail_zip",
+        "address_apn_field": "HCAD_NUM",
+        "apn_search_fields": ["HCAD_NUM", "acct_num", "LOWPARCELID"],
+        "bbox_wgs84": (-95.96, 29.49, -94.90, 30.17),
+    },
+    "tx_dallas": {
+        "state": "TX",
+        "county": "dallas",
+        "label_en": "[TX] Dallas County / Dallas (DCAD — 845K Parcels)",
+        "label_zh": "[TX 德州] Dallas County（达拉斯 DCAD — 84.5 万地块）",
+        "label_es": "[TX] Condado de Dallas (DCAD — 845K parcelas)",
+        "label_fr": "[TX] Comté de Dallas (DCAD — 845K parcelles)",
+        "short_name": "TX_Dallas",
+        "layer_url": "https://maps.dcad.org/prdwa/rest/services/Property/ParcelQuery/MapServer/4",
         "wkid": 3857,
-        "address_layer_url": "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer/0",
-        "address_field": "situs_addr",
+        "address_layer_url": "https://maps.dcad.org/prdwa/rest/services/Property/ParcelQuery/MapServer/4",
+        "address_field": "SITEADDRESS",
+        "address_city_field": "PSTLCITY",
+        "address_zip_field": "PSTLZIP5",
+        "address_apn_field": "PARCELID",
+        "apn_search_fields": ["PARCELID", "LOWPARCELID"],
+        "bbox_wgs84": (-97.04, 32.54, -96.51, 32.99),
+    },
+    "tx_travis": {
+        "state": "TX",
+        "county": "travis",
+        "label_en": "[TX] Travis County / Austin (TCAD — 390K Parcels)",
+        "label_zh": "[TX 德州] Travis County（奥斯汀 TCAD — 39 万地块）",
+        "label_es": "[TX] Condado de Travis / Austin (TCAD — 390K parcelas)",
+        "label_fr": "[TX] Comté de Travis / Austin (TCAD — 390K parcelles)",
+        "short_name": "TX_Travis",
+        "layer_url": "https://gis.traviscountytx.gov/server1/rest/services/Boundaries_and_Jurisdictions/TCAD_public/MapServer/0",
+        "wkid": 2277,
+        "address_layer_url": "https://gis.traviscountytx.gov/server1/rest/services/Boundaries_and_Jurisdictions/TCAD_public/MapServer/0",
+        "address_field": "situs_address",
         "address_city_field": "situs_city",
         "address_zip_field": "situs_zip",
-        "address_apn_field": "prop_id",
-        "apn_search_fields": ["prop_id", "geo_id"],
-        "bbox_wgs84": (-106.65, 25.84, -93.51, 36.50),
+        "address_apn_field": "PROP_ID",
+        "apn_search_fields": ["PROP_ID", "geo_id"],
+        "bbox_wgs84": (-98.18, 30.02, -97.37, 30.63),
+    },
+
+    # ---------------- Verified Statewide Official US Sources (16 States) ----------------
+    "nc_statewide": {
+        "state": "NC",
+        "county": "*",
+        "label_en": "[NC] North Carolina Statewide Parcels (NC OneMap — All 100 Counties)",
+        "label_zh": "[NC 北卡] 全州官方地块（NC OneMap 覆盖 100 县 — 594 万地块）",
+        "label_es": "[NC] Parcelas Estatales de Carolina del Norte (100 condados)",
+        "label_fr": "[NC] Parcelles de Caroline du Nord (100 comtés)",
+        "short_name": "NC_Statewide",
+        "layer_url": "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1",
+        "wkid": 2264,
+        "address_layer_url": "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1",
+        "address_field": "siteadd",
+        "address_city_field": "scity",
+        "address_zip_field": "mzip",
+        "address_apn_field": "parno",
+        "apn_search_fields": ["parno", "altparno"],
+        "bbox_wgs84": (-84.32, 33.84, -75.46, 36.59),
     },
     "fl_statewide": {
         "state": "FL",
@@ -651,8 +707,9 @@ APN_FIELD_CANDIDATES = [
     "APN_DASH", "PARLABEL", "APN", "APN_8", "APN_NO", "APN_NUM", "APN_NUMBER",
     "PARCEL_NUMBER", "parcel_number", "ParcelNumber", "PARCEL_NUM", "PARCELNUM",
     "PARCEL", "PARCELNO", "PARCEL_NO", "PARCEL_ID", "parcel_id", "Parcel_ID",
-    "PARCEL_ID_NR", "PARCELID", "parcelid", "PARSED_ID", "PAMS_PIN", "PRINT_KEY",
-    "SBL", "LOC_ID", "PROP_ID", "prop_id", "geo_id", "county_pin", "state_pin",
+    "PARCEL_ID_NR", "PARCELID", "parcelid", "LOWPARCELID", "PARSED_ID", "PAMS_PIN",
+    "PRINT_KEY", "SBL", "LOC_ID", "PROP_ID", "prop_id", "geo_id", "HCAD_NUM",
+    "acct_num", "parno", "altparno", "county_pin", "state_pin",
     "STATEID", "state_parcel_id", "TAXPARCELID", "FOLIO", "LAPN", "PIN",
     "AIN", "ain", "ACCOUNT", "account", "ACCOUNT_NO", "ACCOUNTNO",
     "AccountNumber", "ASSESSOR_NO", "TAXPARCEL", "TAX_PARCEL", "PROPERTY_ID", "PROPERTYID",
@@ -660,43 +717,47 @@ APN_FIELD_CANDIDATES = [
 
 ADDRESS_FIELD_CANDIDATES = [
     "PHYSICAL_ADDRESS", "PHY_ADDR1", "site_address", "SITE_ADDRESS", "SITE_ADDR",
-    "SITE_ADD", "SITEADRESS", "ADDRESS_OL", "SITUS_ADD_DOR", "SITUS_ADDR",
-    "situs_addr", "SitusAddress", "situs_address", "SITUS_ADDRESS", "situs_street",
-    "situsAdd", "PARCEL_ADD", "PARCEL_ADDR", "PROP_LOC", "prop_add", "Location",
-    "Location_1", "adrlabel", "PSTLADRESS", "SITUS", "PROP_ADDR", "PROPERTY_ADDRESS",
-    "ADDRESS",
+    "SITEADDRESS", "SITE_ADD", "siteadd", "SITEADRESS", "ADDRESS_OL", "SITUS_ADD_DOR",
+    "SitusFullAddress", "SitusAddress", "SITUS_ADDR", "situs_addr", "situs_address",
+    "SITUS_ADDRESS", "situs_street", "situsAdd", "PARCEL_ADD", "PARCEL_ADDR",
+    "PROP_LOC", "prop_add", "Location", "Location_1", "adrlabel", "PSTLADRESS",
+    "SITUS", "PROP_ADDR", "PROPERTY_ADDRESS", "ADDRESS",
 ]
 
 OWNER_FIELD_CANDIDATES = [
-    "OWNER_NAME", "owner_name", "OWNER", "Owner", "OWN_NAME", "OWN_NAME1",
-    "OWNER1", "OWNERNAME", "ownername", "OWNERNME1", "TAX_NAME", "tax_name",
-    "GRANTEE", "DEED_OWNER", "MAIL_NAME",
+    "OWNER_NAME", "owner_name", "owner_name_1", "OWNER", "Owner", "OWN_NAME",
+    "OWN_NAME1", "ownname", "OWNER1", "OWNERNAME", "ownername", "OWNERNME1",
+    "TAX_NAME", "tax_name", "GRANTEE", "DEED_OWNER", "MAIL_NAME",
 ]
 
 ACRES_FIELD_CANDIDATES = [
-    "ACRES", "ACREAGE", "GISACRES", "GIS_ACRES", "LAND_ACRES", "Land_Acres",
-    "ASSDACRES", "DEEDACRES", "ASR_ACRES", "acres_poly", "acres_deed",
-    "POLYACRES", "CALC_ACRES", "ACRE", "gis_area", "legal_area",
+    "ACRES", "ACREAGE", "Acreage", "GISACRES", "gisacres", "GIS_ACRES",
+    "LAND_ACRES", "Land_Acres", "ASSDACRES", "DEEDACRES", "ASR_ACRES",
+    "tcad_acres", "acres_poly", "acres_deed", "POLYACRES", "CALC_ACRES",
+    "ACRE", "gis_area", "legal_area",
 ]
 
 SQFT_FIELD_CANDIDATES = [
     "SQ_FT", "SQFT", "LOT_SQFT", "LAND_SQFT", "AREA_SQFT", "USABLE_SQ_",
-    "TOTAL_LVG_", "BLDG_SQFT", "SHAPE_AREA",
+    "TOTAL_LVG_", "BLDG_SQFT", "STATEDAREA", "StatedArea", "SHAPE_AREA",
 ]
 
 VALUE_FIELD_CANDIDATES = [
     "FULL_MARKET_VAL", "mkt_value", "ESTFMKVALUE", "TOTAL_VAL", "VAL_TOTAL",
     "ASR_TOTAL", "CNTASSDVALUE", "totalvalue", "assessvalue", "TOTAL_AV",
-    "sale_value", "JV_HIST_CO", "LAND_VAL", "LND_VAL", "LNDVALUE", "land_value",
+    "parval", "sale_value", "JV_HIST_CO", "LAND_VAL", "LND_VAL", "LNDVALUE",
+    "landval", "land_value",
 ]
 
 ZONING_FIELD_CANDIDATES = [
     "ZONING", "Zone", "ZONE", "ASR_ZONE", "NUCLEUS_ZO", "ZONE_CODE",
-    "USE_DESC", "State_Use_Description", "PROP_CLASS", "PROPCLASS",
-    "ASR_LANDUS", "LAND_USE", "LANDUSE", "parceltype", "dlgf_prop_class_code",
+    "USE_DESC", "UseDescription", "USEDSCRP", "parusedesc", "State_Use_Description",
+    "PROP_CLASS", "PROPCLASS", "ASR_LANDUS", "LAND_USE", "LANDUSE",
+    "parceltype", "dlgf_prop_class_code",
 ]
 
 LEGAL_FIELD_CANDIDATES = [
-    "LEGLDESC", "legal_desc", "LGL_DESCR", "parcellgl", "LEGAL", "LEGAL_DESC",
-    "SUBNAME", "SUBDIVISION", "subdivision", "plat_name",
+    "LEGLDESC", "legal_desc", "legdecfull", "LGL_DESCR", "parcellgl",
+    "PRPRTYDSCRP", "LEGAL", "LEGAL_DESC", "SUBNAME", "SUBDIVISION",
+    "subdivision", "plat_name",
 ]
