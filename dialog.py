@@ -648,7 +648,7 @@ class ParcelDialog(QWidget):
         self.search_box.setTitle(self.tr("已加载图层 APN 定位", "Search APN in Loaded Layer", "Buscar APN en Capa Cargada", "Rechercher APN dans la Couche"))
         self.apn_search.setPlaceholderText(self.tr("例如：219-47-413、3040120010010（回车直接定位）", "e.g. 219-47-413 or 3040120010010 (press Enter)", "Ej.: 219-47-413 o 3040120010010 (Enter)", "Ex. : 219-47-413 ou 3040120010010 (Entrée)"))
         self.btn_search_apn.setText(self.tr("选择并缩放", "Select + Zoom", "Seleccionar + Zoom", "Sélectionner + Zoom"))
-        if self.status.text() in ("", "就绪", "Ready", "Listo", "Prêt", "就绪 / Ready"):
+        if self.status.text() in ("", "就绪", "Ready", "Listo", "Prêt"):
             self.status.setText(self.tr("就绪", "Ready", "Listo", "Prêt"))
         self.close_btn.setText(self.tr("关闭", "Close", "Cerrar", "Fermer"))
 
@@ -671,6 +671,18 @@ class ParcelDialog(QWidget):
             self.tr("坐标系", "CRS", "SRC", "SCR"),
             self.tr("来源", "Source", "Origen", "Source"),
         ])
+        for row, c in enumerate(self.candidates):
+            if row < self.local_table.rowCount():
+                status_item = self.local_table.item(row, 2)
+                if status_item is not None:
+                    status_item.setText(self._localize_scan_status(c.status))
+                crs_item = self.local_table.item(row, 5)
+                if crs_item is not None:
+                    crs_item.setText(
+                        self.tr("未知", "Unknown", "Desconocido", "Inconnu")
+                        if c.crs_authid in ("", "Unknown")
+                        else c.crs_authid
+                    )
         self.chk_label.setText(self.tr("显示 APN 数字（实时开关）", "Show APN labels (live toggle)", "Mostrar etiquetas APN (en vivo)", "Afficher étiquettes APN (en direct)"))
         self.btn_load.setText(self.tr("加载选中地块", "Load Selected Parcel", "Cargar Parcela Seleccionada", "Charger la Parcelle Sélectionnée"))
 
@@ -1352,6 +1364,17 @@ class ParcelDialog(QWidget):
         if folder:
             self.output_dir.setText(folder)
 
+    def _localize_scan_status(self, status):
+        mapping = {
+            "Ready": self.tr("可用", "Ready", "Listo", "Prêt"),
+            "Invalid": self.tr("无效", "Invalid", "Inválido", "Invalide"),
+            "Not Polygon": self.tr("非面图层", "Not Polygon", "No es polígono", "Non polygone"),
+            "APN not detected": self.tr("未识别 APN 字段", "APN not detected", "APN no detectado", "APN non détecté"),
+            "SHP incomplete": self.tr("SHP 配套文件不完整", "SHP incomplete", "SHP incompleto", "SHP incomplet"),
+        }
+        parts = [p.strip() for p in str(status or "").split(";") if p.strip()]
+        return "; ".join(mapping.get(p, p) for p in parts)
+
     def scan_local(self):
         path = self.local_path.text().strip()
         if not path:
@@ -1373,12 +1396,15 @@ class ParcelDialog(QWidget):
         for c in self.candidates:
             row = self.local_table.rowCount()
             self.local_table.insertRow(row)
-            status = c.status
-            if self.lang == "zh":
-                status = status.replace("Ready / 可用", "可用").replace("Invalid / 无效", "无效")
+            status = self._localize_scan_status(c.status)
+            crs_label = (
+                self.tr("未知", "Unknown", "Desconocido", "Inconnu")
+                if c.crs_authid in ("", "Unknown")
+                else c.crs_authid
+            )
             values = [
                 c.name, c.source_type, status, c.apn_field or "—",
-                f"{c.feature_count:,}" if c.feature_count >= 0 else "?", c.crs_authid or "?", c.source,
+                f"{c.feature_count:,}" if c.feature_count >= 0 else "?", crs_label, c.source,
             ]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(str(value))

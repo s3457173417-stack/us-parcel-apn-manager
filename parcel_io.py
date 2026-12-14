@@ -108,7 +108,7 @@ def _validate_vector_source(name, source, source_type, companions_ok=True):
     c.companions_ok = companions_ok
     layer = QgsVectorLayer(source, name, "ogr")
     if not layer.isValid():
-        c.status = "Invalid / 无效"
+        c.status = "Invalid"
         return c
 
     c.valid = True
@@ -117,18 +117,18 @@ def _validate_vector_source(name, source, source_type, companions_ok=True):
         c.feature_count = int(layer.featureCount())
     except Exception:
         c.feature_count = -1
-    c.crs_authid = layer.crs().authid() if layer.crs().isValid() else "Unknown / 未知"
+    c.crs_authid = layer.crs().authid() if layer.crs().isValid() else "Unknown"
     c.apn_field = detect_apn_field(layer)
 
     messages = []
     if not c.geometry_ok:
-        messages.append("Not Polygon / 非面图层")
+        messages.append("Not Polygon")
     if not c.apn_field:
-        messages.append("APN not detected / 未识别APN字段")
+        messages.append("APN not detected")
     if not companions_ok:
-        messages.append("SHP incomplete / SHP配套文件不完整")
+        messages.append("SHP incomplete")
     if not messages:
-        messages.append("Ready / 可用")
+        messages.append("Ready")
     c.status = "; ".join(messages)
     return c
 
@@ -260,9 +260,9 @@ def transform_canvas_extent_to_service(canvas, service_wkid):
     src = canvas.mapSettings().destinationCrs()
     dst = QgsCoordinateReferenceSystem(f"EPSG:{int(service_wkid)}")
     if not src.isValid():
-        raise RuntimeError("Current QGIS CRS is invalid / 当前QGIS坐标系无效。")
+        raise RuntimeError("Current QGIS project CRS is invalid.")
     if not dst.isValid():
-        raise RuntimeError(f"Invalid service EPSG: {service_wkid} / 服务EPSG无效。")
+        raise RuntimeError(f"Invalid service EPSG: {service_wkid}.")
     if src == dst:
         return QgsRectangle(extent)
     tx = QgsCoordinateTransform(src, dst, QgsProject.instance())
@@ -355,13 +355,13 @@ def _await_reply_json(reply, timeout_ms=60000):
     if not timer.isActive():
         reply.abort()
         reply.deleteLater()
-        raise TimeoutError("Request timed out / 在线请求超时。")
+        raise TimeoutError("Online request timed out.")
     timer.stop()
 
     if reply.error():
         msg = reply.errorString()
         reply.deleteLater()
-        raise RuntimeError(f"Network error / 网络错误: {msg}")
+        raise RuntimeError(f"Network error: {msg}")
 
     raw = bytes(reply.readAll())
     reply.deleteLater()
@@ -369,11 +369,11 @@ def _await_reply_json(reply, timeout_ms=60000):
         data = json.loads(raw.decode("utf-8"))
     except Exception as exc:
         snippet = raw[:240].decode("utf-8", errors="replace")
-        raise RuntimeError(f"Server did not return JSON / 服务器未返回JSON: {snippet}") from exc
+        raise RuntimeError(f"Server did not return JSON: {snippet}") from exc
 
     if isinstance(data, dict) and data.get("error"):
         err = data["error"]
-        raise RuntimeError(f"ArcGIS error / ArcGIS服务错误: {err.get('message', err)}")
+        raise RuntimeError(f"ArcGIS service error: {err.get('message', err)}")
     return data
 
 
@@ -654,7 +654,7 @@ def download_online_geojson(
     total = len(object_ids)
     for start in range(0, total, page_size):
         if cancel_check and cancel_check():
-            raise InterruptedError("Download canceled by user / 用户已取消下载。")
+            raise InterruptedError("Download canceled by user.")
         chunk = object_ids[start:start + page_size]
         params = {
             "objectIds": ",".join(str(x) for x in chunk),

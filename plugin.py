@@ -20,7 +20,7 @@ class ParcelAPNManagerPlugin:
         icon_path = os.path.join(self.plugin_dir, "icon.svg")
         self.action = QAction(QIcon(icon_path), PLUGIN_NAME, self.iface.mainWindow())
         self.action.setObjectName("ParcelAPNDataManagerAction")
-        self.action.setToolTip("US Parcel / APN Data Manager | 全美地块/APN数据管理器")
+        self.action.setToolTip(PLUGIN_NAME)
         self.action.setCheckable(True)
         self.action.triggered.connect(self.run)
         self.iface.addToolBarIcon(self.action)
