@@ -1,8 +1,8 @@
 [general]
 name=US Parcel / APN Data Manager
 qgisMinimumVersion=3.22
-description=Nationwide US Parcel/APN Manager (All 50 States): local SHP/ZIP scanner, built-in multi-state & county ArcGIS parcel services, automatic 50-state US county parcel discovery, map point click parcel picker, one-click satellite basemap, project folder auto-output sync, address/folder/APN search with geocoding fallback, and 4-language UI (English default, 简体中文, Español, Français).
-version=0.7.2
+description=Nationwide US Parcel/APN Manager (All 50 States, 34 verified built-in state/county services + spatially verified discovery): live map highlight preview, continuous map click picker, batch APN list lookup, property attribute summary & CSV export, local SHP/GPKG/GeoJSON/ZIP scanner, custom URL bookmarks, GPKG/SHP/DXF/GeoJSON export, and 4 languages (EN/ZH/ES/FR).
+version=0.8.0
 supportsQt6=True
 author=s3457173417-stack
 email=3457173417@qq.com
@@ -10,9 +10,9 @@ repository=https://github.com/s3457173417-stack/us-parcel-apn-manager
 tracker=https://github.com/s3457173417-stack/us-parcel-apn-manager/issues
 homepage=https://github.com/s3457173417-stack/us-parcel-apn-manager
 license=GPL-2.0-or-later
-about=Nationwide US Parcel & APN Data Manager docked on the right side of QGIS. Supports all 50 US states via automatic state/county detection (built-in official state/county services across CA, CO, UT, WA, WI, NJ, FL, AZ + dynamic ArcGIS Online county parcel discovery), map point click parcel query, one-click Esri satellite basemap, automatic project folder output sync, one-click APN/address copy, custom US ArcGIS layer auto-inspection, parcel search by street address / underscore project folder name / direct APN, current work extent download, and 4 languages (English primary, 简体中文, Español, Français). Support / Buy Me a Coffee: https://ko-fi.com/susnzhe
+about=Nationwide US Parcel & APN Data Manager docked in QGIS. Covers all 50 US states with 16 verified official statewide ArcGIS services (TX, FL, NY, CO, WA, WI, NJ, UT, VA, IN, MA, CT, MN, AR, ID, DE), 18 verified county services (AZ, CA, UT, FL), plus spatially verified 50-state dynamic county discovery and custom URL bookmarks. Features live RubberBand map polygon preview before export, continuous multi-parcel map picking, batch APN/Folio/PIN list lookup, HTTP POST pagination with Esri JSON fallback & cancel, Assessor property summary card (owner, acreage, zoning, valuation) + CSV export, local SHP/GPKG/GeoJSON/ZIP scanner, GPKG/SHP/DXF/GeoJSON export, one-click satellite basemap, and 4-language UI (English, 简体中文, Español, Français). Feedback & Discussions: https://github.com/s3457173417-stack/us-parcel-apn-manager/discussions | Support / Buy Me a Coffee: https://ko-fi.com/susnzhe
 category=Vector
-tags=parcel,APN,cadastral,assessor,ArcGIS,US,Arizona,GIS,property,boundary
+tags=parcel,APN,cadastral,assessor,ArcGIS,US,GIS,property,boundary,DXF,GeoPackage
 icon=icon.png
 experimental=False
 deprecated=False

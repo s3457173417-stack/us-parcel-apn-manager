@@ -1,4 +1,4 @@
-# US Parcel / APN Data Manager for QGIS (`v0.7.2`)
+# US Parcel / APN Data Manager for QGIS (`v0.8.0`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
@@ -7,7 +7,7 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20Me%20a%20Coffee%20☕-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/susnzhe)
 
-Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS. Supports local SHP/ZIP parcel scanning, built-in official state/county ArcGIS parcel services, dynamic 50-state US county parcel discovery, map point click parcel query, address/project-folder/APN search with geocoding spatial fallback, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
+Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuring **34 verified official built-in ArcGIS services (16 statewide + 18 major counties)** plus spatially verified 50-state county discovery, custom URL bookmarks, live `QgsRubberBand` map polygon preview, continuous multi-parcel map picking, batch APN list lookup, Assessor property summary card + CSV export, HTTP POST pagination with Esri JSON fallback & cancel, local `SHP/GPKG/GeoJSON/ZIP` scanning, `GPKG/SHP/DXF/GeoJSON` export, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
 
 > ☕ **Support / 赞赏支持**: If this plugin saved you time on your GIS, land development, or surveying projects, feel free to [Buy Me a Coffee on Ko-fi (https://ko-fi.com/susnzhe)](https://ko-fi.com/susnzhe)!
 >
@@ -23,6 +23,23 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS. Supports l
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.8.0 — 16 Official Statewide US Sources, Map Preview, Batch APNs, DXF/SHP/CSV Export & Major Fixes
+- **Expanded to 34 Verified Built-in US Sources (16 Statewide + 18 Counties)**:
+  - Fixed broken **Wisconsin (`WI`)** statewide URL (`Wisconsin_Statewide_Parcels_DB`, all 72 counties) and fixed **San Diego (`CA`)** address lookup (switched from mailing `OWN_ADDR1` to situs geocoding + `SITUS_COMM`/`SITUS_ZIP`).
+  - Added **12 new live-verified official statewide ArcGIS services**: **Texas (`TX`, TNRIS StratMap 254 counties)**, **Florida (`FL`, 67 counties)**, **New York (`NY`, NYS Tax Parcels)**, **Utah (`UT`, 29 counties)**, **Virginia (`VA`, VGIN)**, **Indiana (`IN`)**, **Massachusetts (`MA`, MassGIS)**, **Connecticut (`CT`)**, **Minnesota (`MN`)**, **Arkansas (`AR`)**, **Idaho (`ID`)**, and **Delaware (`DE`)**.
+- **Live Map Polygon Preview (`QgsRubberBand`) Before Export**:
+  - Clicking any result row highlights its parcel polygon directly on the QGIS canvas before downloading.
+- **Multi-Select Export, Continuous Map Picking & Batch APN List**:
+  - Ctrl/Shift multi-select to merge multiple matched parcels into one file; optional **Continuous Pick** mode (click multiple lots, right-click to finish); **Batch APNs** dialog to paste a list of APNs/Folios/PINs and fetch all at once.
+- **Assessor Property Summary Card & CSV Export**:
+  - Automatically displays Owner, Acreage/SqFt, Zoning/Land Use, Valuation, and Legal Description for the selected parcel, plus one-click **Export CSV**.
+- **Custom ArcGIS URL Bookmarks & Multi-Format Export (`GPKG` / `SHP` / `DXF` / `GeoJSON`)**:
+  - Save & reuse custom county ArcGIS URLs directly from the Source dropdown, and export parcels to **GeoPackage**, **Shapefile**, **AutoCAD DXF** (Civil 3D ready), or **GeoJSON**.
+- **Reliability & Bug Fixes**:
+  - Switched paged extent & APN queries to **HTTP POST** (eliminates `HTTP 414 URI Too Long` on large extents), added automatic **Esri JSON (`f=json`) fallback** for older county servers, and added a **Cancel** button.
+  - Spatially verifies dynamically discovered ArcGIS Online county layers at `(lon, lat)` and reports clearly when no public county service exists (no longer silently falls back to Maricopa, AZ).
+  - Expanded APN detection to 12–18 digit Folios/PINs and slashed/multi-segment parcel IDs nationwide, added `.gpkg`/`.geojson` support to the local scanner, added Enter-key + partial match fallback to bottom APN search, added right-click cancel & `unload()` map-tool/overlay cleanup, and replaced blocking success dialogs with non-blocking QGIS message bar toasts.
 
 ## v0.7.0 — Map Point Parcel Picker, Project Output Auto-Sync & Satellite Basemap
 - **① Pick Parcel on Map (`btn_pick_map_parcel`)**:

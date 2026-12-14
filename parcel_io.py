@@ -36,6 +36,19 @@ ARCGIS_ONLINE_SEARCH_URL = "https://www.arcgis.com/sharing/rest/search"
 
 _DISCOVERED_US_CACHE = {}
 
+US_STATE_TOKENS = (
+    "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|"
+    "MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|"
+    "ALABAMA|ALASKA|ARIZONA|ARKANSAS|CALIFORNIA|COLORADO|CONNECTICUT|DELAWARE|"
+    "FLORIDA|GEORGIA|HAWAII|IDAHO|ILLINOIS|INDIANA|IOWA|KANSAS|KENTUCKY|LOUISIANA|"
+    "MAINE|MARYLAND|MASSACHUSETTS|MICHIGAN|MINNESOTA|MISSISSIPPI|MISSOURI|MONTANA|"
+    "NEBRASKA|NEVADA|NEW HAMPSHIRE|NEW JERSEY|NEW MEXICO|NEW YORK|NORTH CAROLINA|"
+    "NORTH DAKOTA|OHIO|OKLAHOMA|OREGON|PENNSYLVANIA|RHODE ISLAND|SOUTH CAROLINA|"
+    "SOUTH DAKOTA|TENNESSEE|TEXAS|UTAH|VERMONT|VIRGINIA|WASHINGTON|WEST VIRGINIA|"
+    "WISCONSIN|WYOMING"
+)
+_STATE_SPLIT_RE = re.compile(rf"\b(?:{US_STATE_TOKENS})\b(?:\s+\d{{5}}(?:-\d{{4}})?)?\s*$", re.IGNORECASE)
+
 
 @dataclass
 class ParcelCandidate:
@@ -135,6 +148,16 @@ def scan_shapefile(shp_path):
     )
 
 
+def scan_vector_file(file_path, source_type="GPKG"):
+    name = os.path.splitext(os.path.basename(file_path))[0]
+    return _validate_vector_source(
+        name=name,
+        source=os.path.abspath(file_path),
+        source_type=source_type,
+        companions_ok=True,
+    )
+
+
 def scan_zip(zip_path):
     results = []
     abs_zip = os.path.abspath(zip_path)
@@ -163,12 +186,18 @@ def scan_zip(zip_path):
 
 
 def scan_path(path):
+    """Scan local SHP, GPKG, GeoJSON, ZIP, or folder (up to 3 levels deep) for parcel layers."""
     results = []
     path = os.path.abspath(path)
     if os.path.isfile(path):
-        if path.lower().endswith(".shp"):
+        low = path.lower()
+        if low.endswith(".shp"):
             results.append(scan_shapefile(path))
-        elif path.lower().endswith(".zip"):
+        elif low.endswith(".gpkg"):
+            results.append(scan_vector_file(path, "GPKG"))
+        elif low.endswith(".geojson") or low.endswith(".json"):
+            results.append(scan_vector_file(path, "GeoJSON"))
+        elif low.endswith(".zip"):
             results.extend(scan_zip(path))
         return results
 
@@ -184,15 +213,23 @@ def scan_path(path):
         for fn in files:
             full = os.path.join(root, fn)
             low = fn.lower()
+            name_hint = (
+                "parcel" in low
+                or "apn" in low
+                or "parcel" in parent_hint
+                or "apn" in parent_hint
+            )
             if low.endswith(".shp"):
                 candidate = scan_shapefile(full)
-                if (
-                    candidate.apn_field
-                    or "parcel" in low
-                    or "apn" in low
-                    or "parcel" in parent_hint
-                    or "apn" in parent_hint
-                ):
+                if candidate.apn_field or name_hint:
+                    results.append(candidate)
+            elif low.endswith(".gpkg"):
+                candidate = scan_vector_file(full, "GPKG")
+                if candidate.apn_field or name_hint:
+                    results.append(candidate)
+            elif low.endswith(".geojson"):
+                candidate = scan_vector_file(full, "GeoJSON")
+                if candidate.apn_field or name_hint:
                     results.append(candidate)
             elif low.endswith(".zip") and ("parcel" in low or "apn" in low):
                 results.extend(scan_zip(full))
@@ -250,7 +287,9 @@ def detect_us_source_by_lonlat(lon, lat, subregion="", state_abbr=""):
 
     if norm_sub:
         if norm_sub in ONLINE_SOURCES:
-            return norm_sub
+            cfg = ONLINE_SOURCES[norm_sub]
+            if not norm_state or cfg.get("state") == norm_state:
+                return norm_sub
         if norm_state:
             prefixed = f"{norm_state.lower()}_{norm_sub}"
             if prefixed in ONLINE_SOURCES:
@@ -268,7 +307,11 @@ def detect_us_source_by_lonlat(lon, lat, subregion="", state_abbr=""):
         lon = float(lon)
         lat = float(lat)
     except Exception:
-        return "maricopa"
+        return ""
+
+    # Ignore uninitialized (0, 0) canvas centers outside the US
+    if abs(lon) < 1e-6 and abs(lat) < 1e-6:
+        return ""
 
     county_matches = []
     state_matches = []
@@ -296,15 +339,11 @@ def detect_us_source_by_lonlat(lon, lat, subregion="", state_abbr=""):
 
 
 def detect_az_county_by_lonlat(lon, lat, subregion=""):
-    """Backward-compatible wrapper returning a matched source key (or 'maricopa' fallback)."""
-    return detect_us_source_by_lonlat(lon, lat, subregion=subregion) or "maricopa"
+    """Backward-compatible wrapper returning a matched source key (or '' if outside built-in coverage)."""
+    return detect_us_source_by_lonlat(lon, lat, subregion=subregion)
 
 
-def _network_get_json(url, timeout_ms=60000):
-    request = QNetworkRequest(QUrl(url))
-    request.setRawHeader(b"User-Agent", f"QGIS-Parcel-APN-Data-Manager/{PLUGIN_VERSION}".encode("utf-8"))
-    reply = QgsNetworkAccessManager.instance().get(request)
-
+def _await_reply_json(reply, timeout_ms=60000):
     loop = QEventLoop()
     timer = QTimer()
     timer.setSingleShot(True)
@@ -338,6 +377,77 @@ def _network_get_json(url, timeout_ms=60000):
     return data
 
 
+def _network_get_json(url, timeout_ms=60000):
+    request = QNetworkRequest(QUrl(url))
+    request.setRawHeader(b"User-Agent", f"QGIS-Parcel-APN-Data-Manager/{PLUGIN_VERSION}".encode("utf-8"))
+    reply = QgsNetworkAccessManager.instance().get(request)
+    return _await_reply_json(reply, timeout_ms=timeout_ms)
+
+
+def _network_post_json(url, params, timeout_ms=60000):
+    """Send ArcGIS REST queries via HTTP POST to avoid HTTP 414 URI Too Long on large objectIds/WHERE lists."""
+    request = QNetworkRequest(QUrl(url))
+    request.setRawHeader(b"User-Agent", f"QGIS-Parcel-APN-Data-Manager/{PLUGIN_VERSION}".encode("utf-8"))
+    request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/x-www-form-urlencoded")
+    payload = urlencode(params).encode("utf-8")
+    reply = QgsNetworkAccessManager.instance().post(request, payload)
+    return _await_reply_json(reply, timeout_ms=timeout_ms)
+
+
+def esri_json_to_geojson(data):
+    """Convert an ArcGIS Esri JSON FeatureSet (f=json) into a standard GeoJSON FeatureCollection.
+
+    Enables fallback support for older county ArcGIS Server instances that reject f=geojson.
+    """
+    if isinstance(data, dict) and data.get("type") == "FeatureCollection":
+        return data
+    features = []
+    for raw_feat in (data.get("features") or []) if isinstance(data, dict) else []:
+        props = dict(raw_feat.get("attributes") or {})
+        geom = raw_feat.get("geometry") or {}
+        rings = geom.get("rings")
+        geo_geom = None
+        if rings:
+            geo_geom = {"type": "Polygon", "coordinates": rings}
+        elif "x" in geom and "y" in geom:
+            geo_geom = {"type": "Point", "coordinates": [geom["x"], geom["y"]]}
+        elif geom.get("paths"):
+            paths = geom["paths"]
+            if len(paths) == 1:
+                geo_geom = {"type": "LineString", "coordinates": paths[0]}
+            else:
+                geo_geom = {"type": "MultiLineString", "coordinates": paths}
+        if geo_geom is not None:
+            features.append({
+                "type": "Feature",
+                "properties": props,
+                "geometry": geo_geom,
+            })
+    return {"type": "FeatureCollection", "features": features}
+
+
+def _query_geojson_with_fallback(layer_url, params, timeout_ms=60000, use_post=False):
+    """Query an ArcGIS layer requesting GeoJSON, with automatic fallback to Esri JSON conversion."""
+    url = query_url(layer_url)
+    p_geo = dict(params)
+    p_geo["f"] = "geojson"
+    try:
+        data = _network_post_json(url, p_geo, timeout_ms=timeout_ms) if use_post else _network_get_json(
+            url + "?" + urlencode(p_geo), timeout_ms=timeout_ms
+        )
+        if isinstance(data, dict) and data.get("type") == "FeatureCollection":
+            return data
+    except Exception as exc:
+        QgsMessageLog.logMessage(f"GeoJSON query fallback to Esri JSON: {exc}", "ParcelAPNManager", Qgis.MessageLevel.Info)
+
+    p_esri = dict(params)
+    p_esri["f"] = "json"
+    data = _network_post_json(url, p_esri, timeout_ms=timeout_ms) if use_post else _network_get_json(
+        url + "?" + urlencode(p_esri), timeout_ms=timeout_ms
+    )
+    return esri_json_to_geojson(data)
+
+
 def inspect_arcgis_layer_metadata(layer_url):
     """Fetch ArcGIS layer ?f=json metadata to detect wkid, APN field, and address field."""
     base = normalize_layer_url(layer_url)
@@ -354,7 +464,6 @@ def inspect_arcgis_layer_metadata(layer_url):
     )
     wkid = sr.get("latestWkid") or sr.get("wkid")
     if not wkid:
-        # Try parent service JSON for spatialReference if layer JSON omitted it
         parent = re.sub(r"/\d+$", "", base)
         try:
             pdata = _network_get_json(parent + "?f=json", timeout_ms=12000)
@@ -399,12 +508,32 @@ def reverse_geocode_us_point(lon, lat):
         return {"county": "", "state_abbr": "", "state_name": "", "city": ""}
 
 
+def _point_intersects_layer(lon, lat, layer_url, timeout_ms=10000):
+    """Quickly verify that a discovered ArcGIS layer actually contains polygon data at (lon, lat)."""
+    params = {
+        "where": "1=1",
+        "geometry": f"{float(lon):.6f},{float(lat):.6f}",
+        "geometryType": "esriGeometryPoint",
+        "inSR": "4326",
+        "spatialRel": "esriSpatialRelIntersects",
+        "returnCountOnly": "true",
+        "f": "json",
+    }
+    try:
+        data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=timeout_ms)
+        return int(data.get("count", 0)) > 0
+    except Exception:
+        return False
+
+
 def discover_us_parcel_service(lon, lat, county="", state_abbr="", state_name=""):
     """Resolve a US Parcel ArcGIS service for any location across all 50 US states.
 
     1) Checks built-in verified ONLINE_SOURCES by county, state, or bbox.
     2) Reverse-geocodes (lon, lat) if county/state are not yet known.
-    3) Dynamically searches ArcGIS Online public Feature/Map Services for that US County/State.
+    3) Dynamically searches ArcGIS Online public Feature/Map Services for that US County/State
+       and verifies spatial coverage at (lon, lat) before accepting.
+    4) Returns None (with location info attached via last lookup) instead of silently falling back to AZ.
     """
     matched_key = detect_us_source_by_lonlat(lon, lat, subregion=county, state_abbr=state_abbr)
     if matched_key and matched_key in ONLINE_SOURCES:
@@ -421,7 +550,8 @@ def discover_us_parcel_service(lon, lat, county="", state_abbr="", state_name=""
 
     cache_key = f"{state_abbr.upper()}_{county.lower()}".strip("_")
     if cache_key and cache_key in _DISCOVERED_US_CACHE:
-        return dict(_DISCOVERED_US_CACHE[cache_key])
+        cached = _DISCOVERED_US_CACHE[cache_key]
+        return dict(cached) if cached else None
 
     clean_county = re.sub(r"\b(?:county|parish|borough)\b", "", county or "", flags=re.I).strip()
     if clean_county and (state_abbr or state_name):
@@ -430,7 +560,8 @@ def discover_us_parcel_service(lon, lat, county="", state_abbr="", state_name=""
             f'AND ("{state_abbr}" OR "{state_name}") '
             f'AND (type:"Feature Service" OR type:"Map Service")'
         )
-        params = {"q": q, "num": "8", "f": "json"}
+        params = {"q": q, "num": "10", "sortField": "numViews", "sortOrder": "desc", "f": "json"}
+        fallback_candidate = None
         try:
             search_data = _network_get_json(ARCGIS_ONLINE_SEARCH_URL + "?" + urlencode(params), timeout_ms=20000)
             for item in search_data.get("results") or []:
@@ -441,7 +572,7 @@ def discover_us_parcel_service(lon, lat, county="", state_abbr="", state_name=""
                     continue
                 try:
                     meta = inspect_arcgis_layer_metadata(raw_url)
-                    if meta.get("geometry_type") not in ("", "esriGeometryPolygon"):
+                    if meta.get("geometry_type") != "esriGeometryPolygon":
                         continue
                     apn_f = meta.get("apn_field") or "APN"
                     addr_f = meta.get("address_field") or ""
@@ -459,15 +590,25 @@ def discover_us_parcel_service(lon, lat, county="", state_abbr="", state_name=""
                         "address_apn_field": apn_f,
                         "apn_search_fields": [apn_f] if apn_f else [],
                     }
-                    if cache_key:
-                        _DISCOVERED_US_CACHE[cache_key] = cfg
-                    return dict(cfg)
+                    # Verify that the candidate layer actually covers (lon, lat) so similarly-named
+                    # counties in other states or toy datasets are not selected.
+                    if _point_intersects_layer(lon, lat, meta["layer_url"]):
+                        if cache_key:
+                            _DISCOVERED_US_CACHE[cache_key] = cfg
+                        return dict(cfg)
+                    if fallback_candidate is None:
+                        fallback_candidate = cfg
                 except Exception as exc:
                     QgsMessageLog.logMessage(str(exc), "ParcelAPNManager", Qgis.MessageLevel.Info)
         except Exception as exc:
             QgsMessageLog.logMessage(str(exc), "ParcelAPNManager", Qgis.MessageLevel.Info)
 
-    return dict(ONLINE_SOURCES["maricopa"])
+        if fallback_candidate is not None:
+            if cache_key:
+                _DISCOVERED_US_CACHE[cache_key] = fallback_candidate
+            return dict(fallback_candidate)
+
+    return None
 
 
 def _extent_params(extent, service_wkid):
@@ -484,19 +625,27 @@ def _extent_params(extent, service_wkid):
 def count_online_parcels(extent, layer_url, service_wkid):
     params = _extent_params(extent, service_wkid)
     params["returnCountOnly"] = "true"
-    data = _network_get_json(query_url(layer_url) + "?" + urlencode(params))
+    data = _network_post_json(query_url(layer_url), params, timeout_ms=45000)
     return int(data.get("count", 0))
 
 
 def get_online_object_ids(extent, layer_url, service_wkid):
     params = _extent_params(extent, service_wkid)
     params["returnIdsOnly"] = "true"
-    data = _network_get_json(query_url(layer_url) + "?" + urlencode(params))
+    data = _network_post_json(query_url(layer_url), params, timeout_ms=60000)
     ids = data.get("objectIds") or []
     return [int(v) for v in ids]
 
 
-def download_online_geojson(extent, layer_url, service_wkid, page_size=500, progress_callback=None):
+def download_online_geojson(
+    extent,
+    layer_url,
+    service_wkid,
+    page_size=500,
+    progress_callback=None,
+    cancel_check=None,
+):
+    """Download parcels in extent via HTTP POST pagination with automatic Esri JSON fallback and cancel support."""
     object_ids = get_online_object_ids(extent, layer_url, service_wkid)
     if not object_ids:
         return {"type": "FeatureCollection", "features": []}
@@ -504,17 +653,16 @@ def download_online_geojson(extent, layer_url, service_wkid, page_size=500, prog
     merged = None
     total = len(object_ids)
     for start in range(0, total, page_size):
+        if cancel_check and cancel_check():
+            raise InterruptedError("Download canceled by user / 用户已取消下载。")
         chunk = object_ids[start:start + page_size]
         params = {
             "objectIds": ",".join(str(x) for x in chunk),
             "outFields": "*",
             "returnGeometry": "true",
             "outSR": "4326",
-            "f": "geojson",
         }
-        data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=120000)
-        if data.get("type") != "FeatureCollection":
-            raise RuntimeError("Not a GeoJSON FeatureCollection / 服务未返回GeoJSON FeatureCollection。")
+        data = _query_geojson_with_fallback(layer_url, params, timeout_ms=120000, use_post=True)
         if merged is None:
             merged = {k: v for k, v in data.items() if k != "features"}
             merged["features"] = []
@@ -527,59 +675,65 @@ def download_online_geojson(extent, layer_url, service_wkid, page_size=500, prog
 # ---------------- Address & APN lookup helpers ----------------
 
 def is_probable_apn_query(value):
-    """Return True if user input looks like an APN rather than a street address.
+    """Return True if user input looks like a US APN / Folio / PIN / Parcel ID rather than a street address.
 
-    Examples matching True:
-      219-47-413
-      219-47-413A
-      21947413
-      APN 219-47-413
-      104_22_015B
-    Examples matching False:
-      42450 N 109th Pl
-      2606215_42450_N_109th_Pl
+    Supports nationwide formats including:
+      - Arizona 3-part dashed/compact APNs: 219-47-413, 219-47-413A, 21947413
+      - Florida 13-digit Folio: 3040120010010 or 01-3124-001-0010
+      - Wisconsin / Minnesota / Indiana 12-18 digit PINs: 27163-3402921410080, 564130801801
+      - Connecticut / NY slashed/dotted SBLs: 25/022/000019, 123.45-2-18
+      - MassGIS LOC_ID: F_684115_2928985
+      - Prefixed input: APN 219-47-413, PIN: 0600100001
     """
     text = (value or "").strip().strip('"').strip("'")
     if not text:
         return False
-    text = re.split(r"[\\/]", text.rstrip("\\/"))[-1]
-    text = re.sub(r"^(?:APN|PARCEL|PIN)[:\s#_-]*", "", text, flags=re.I).strip()
+    if "\\" in text or ("/" in text and not re.fullmatch(r"\d{1,5}/\d{1,5}/\d{1,8}[A-Za-z]?", text)):
+        text = re.split(r"[\\/]", text.rstrip("\\/"))[-1]
+    text = re.sub(r"^(?:APN|PARCEL|PIN|FOLIO|SBL)[:\s#_-]*", "", text, flags=re.I).strip()
+    if not text:
+        return False
 
-    # Dashed/underscored/spaced 3-part or 4-part APN: e.g. 219-47-413A or 104-12-034-01
-    if re.fullmatch(r"\d{2,4}[-_\s]\d{2,4}[-_\s]\d{2,5}[A-Za-z]?(?:[-_\s]\d{1,4})?", text):
+    # If it contains street-type words, treat as address (not APN)
+    if re.search(r"\b(?:ST|STREET|RD|ROAD|AVE|AVENUE|DR|DRIVE|LN|LANE|PL|PLACE|CT|COURT|BLVD|WAY|PKWY|HWY|TRL|CIR)\b", text, re.I):
+        return False
+
+    # Dashed/underscored/slashed/dotted/spaced multi-segment numeric parcel IDs (2 to 5 segments)
+    if re.fullmatch(r"[A-Za-z]?\d{1,6}(?:[-_./\s]\d{1,16}){1,4}[A-Za-z]?", text):
+        digits_only = re.sub(r"\D", "", text)
+        if len(digits_only) >= 5:
+            return True
+    # MassGIS-style F_684115_2928985 or alphanumeric code with >=6 digits and no spaces
+    if re.fullmatch(r"[A-Za-z]{1,3}[-_]?\d{5,14}(?:[-_]\d{4,10})?[A-Za-z]?", text):
         return True
-    # Compact 7-11 digit APN with optional trailing letter: e.g. 21947413 or 21947413A
-    if re.fullmatch(r"\d{7,11}[A-Za-z]?", text):
+    # Compact 7-18 digit APN/Folio/PIN with optional trailing letter
+    if re.fullmatch(r"\d{7,18}[A-Za-z]?", text):
         return True
     return False
 
 
 def normalize_apn_input(value):
-    """Return (dashed_apn, compact_apn) from an APN input string."""
+    """Return (formatted_apn, compact_apn) from an APN/Folio/PIN input string."""
     text = (value or "").strip().strip('"').strip("'")
-    text = re.split(r"[\\/]", text.rstrip("\\/"))[-1]
-    text = re.sub(r"^(?:APN|PARCEL|PIN)[:\s#_-]*", "", text, flags=re.I).strip().upper()
+    if "\\" in text or ("/" in text and not re.fullmatch(r"\d{1,5}/\d{1,5}/\d{1,8}[A-Za-z]?", text)):
+        text = re.split(r"[\\/]", text.rstrip("\\/"))[-1]
+    text = re.sub(r"^(?:APN|PARCEL|PIN|FOLIO|SBL)[:\s#_-]*", "", text, flags=re.I).strip().upper()
     compact = re.sub(r"[^A-Z0-9]", "", text)
-    if re.search(r"[-_\s]", text):
-        dashed = re.sub(r"[-_\s]+", "-", text).strip("-")
-    elif re.fullmatch(r"\d{8}[A-Z]?", compact):
-        # Standard Arizona 8-digit APN: BBB-MM-PPP[A]
-        dashed = f"{compact[:3]}-{compact[3:5]}-{compact[5:]}"
-    elif re.fullmatch(r"\d{9}[A-Z]?", compact):
-        dashed = f"{compact[:3]}-{compact[3:5]}-{compact[5:]}"
+    if re.search(r"[-_./\s]", text):
+        # Preserve slashes/dots if present (e.g. CT 25/022/000019 or NY SBL), normalize spaces/underscores to '-'
+        if "/" in text or "." in text:
+            formatted = re.sub(r"\s+", "", text)
+        else:
+            formatted = re.sub(r"[-_\s]+", "-", text).strip("-")
+    elif re.fullmatch(r"\d{8,9}[A-Z]?", compact):
+        formatted = f"{compact[:3]}-{compact[3:5]}-{compact[5:]}"
     else:
-        dashed = compact
-    return dashed, compact
+        formatted = compact
+    return formatted, compact
 
 
 def normalize_address_input(value):
-    """Normalize a typed address or an underscore-based project-folder name.
-
-    Examples:
-      2606215_42450_N_109th_Pl -> 42450 N 109TH PL
-      42450 N 109th Pl        -> 42450 N 109TH PL
-      D:\\Jobs\\2606215_42450_N_109th_Pl -> 42450 N 109TH PL
-    """
+    """Normalize a typed address or an underscore-based project-folder name."""
     text = (value or "").strip().strip('"').strip("'")
     if not text:
         return ""
@@ -590,14 +744,15 @@ def normalize_address_input(value):
     text = re.sub(r"\s+", " ", text).strip()
 
     parts = text.split()
-    if len(parts) >= 2 and re.fullmatch(r"\d{6,}", parts[0]):
+    if len(parts) >= 2 and re.fullmatch(r"\d{5,}", parts[0]):
         street_idx = None
         for i, token in enumerate(parts[1:], start=1):
             cleaned = token.strip(" ,.;()[]{}")
-            if re.fullmatch(r"\d{2,6}[A-Za-z]?", cleaned):
+            if re.fullmatch(r"\d{1,6}[A-Za-z]?", cleaned):
                 street_idx = i
                 break
-        parts = parts[street_idx:] if street_idx is not None else parts[1:]
+        if street_idx is not None or len(parts[0]) >= 6:
+            parts = parts[street_idx:] if street_idx is not None else parts[1:]
 
     direction_map = {
         "NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W",
@@ -631,15 +786,28 @@ def normalize_address_input(value):
     return " ".join(normalized)
 
 
+def extract_street_portion(raw_address, normalized_address):
+    """Extract the street portion before comma/city/state/ZIP for street-only SQL LIKE matching."""
+    raw = (raw_address or "").strip()
+    if "," in raw:
+        before_comma = normalize_address_input(raw.split(",", 1)[0])
+        if before_comma:
+            return before_comma
+
+    cleaned = _STATE_SPLIT_RE.sub("", normalized_address or "").strip(" ,")
+    cleaned = re.sub(r"\s+\d{5}(?:-\d{4})?\s*$", "", cleaned).strip(" ,")
+    return cleaned or normalized_address
+
+
 def _sql_escape_literal(text):
     return (text or "").replace("'", "''")
 
 
 def search_online_apn(apn_text, layer_url, apn_fields=None, result_limit=30):
-    """Search an online ArcGIS Parcel layer by APN (dashed or compact)."""
-    dashed, compact = normalize_apn_input(apn_text)
+    """Search an online ArcGIS Parcel layer by APN/Folio/PIN using HTTP POST + Esri JSON fallback."""
+    formatted, compact = normalize_apn_input(apn_text)
     if not compact:
-        return dashed, {"type": "FeatureCollection", "features": []}
+        return formatted, {"type": "FeatureCollection", "features": []}
 
     fields = [f for f in (apn_fields or []) if f]
     if not fields:
@@ -652,13 +820,14 @@ def search_online_apn(apn_text, layer_url, apn_fields=None, result_limit=30):
     if not fields:
         fields = ["APN_DASH", "APN"]
 
+    candidates = [c for c in dict.fromkeys([formatted, compact]) if c]
+
     clauses = []
     for f in fields:
         col = f.replace('"', "")
-        for candidate in {dashed, compact}:
-            if candidate:
-                esc = _sql_escape_literal(candidate)
-                clauses.append(f"UPPER(CAST({col} AS VARCHAR(64))) LIKE '%{esc}%'")
+        for cand in candidates:
+            esc = _sql_escape_literal(cand)
+            clauses.append(f"UPPER(CAST({col} AS VARCHAR(64))) LIKE '%{esc}%'")
 
     where = " OR ".join(clauses) if clauses else "1=0"
     params = {
@@ -667,25 +836,20 @@ def search_online_apn(apn_text, layer_url, apn_fields=None, result_limit=30):
         "returnGeometry": "true",
         "outSR": "4326",
         "resultRecordCount": str(int(result_limit)),
-        "f": "geojson",
     }
     try:
-        data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=60000)
+        data = _query_geojson_with_fallback(layer_url, params, timeout_ms=60000, use_post=True)
     except Exception:
-        # Some ArcGIS backends reject CAST(...); fall back to plain UPPER(col) LIKE
         clauses_simple = []
         for f in fields:
             col = f.replace('"', "")
-            for candidate in {dashed, compact}:
-                if candidate:
-                    esc = _sql_escape_literal(candidate)
-                    clauses_simple.append(f"UPPER({col}) LIKE '%{esc}%'")
+            for cand in candidates:
+                esc = _sql_escape_literal(cand)
+                clauses_simple.append(f"UPPER({col}) LIKE '%{esc}%'")
         params["where"] = " OR ".join(clauses_simple) if clauses_simple else "1=0"
-        data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=60000)
+        data = _query_geojson_with_fallback(layer_url, params, timeout_ms=60000, use_post=True)
 
-    if data.get("type") != "FeatureCollection":
-        return dashed, {"type": "FeatureCollection", "features": []}
-    return dashed, data
+    return formatted, data
 
 
 def geocode_us_address(address_text, max_locations=5, bias_lonlat=None):
@@ -703,7 +867,9 @@ def geocode_us_address(address_text, max_locations=5, bias_lonlat=None):
     }
     if bias_lonlat and len(bias_lonlat) == 2:
         try:
-            params["location"] = f"{float(bias_lonlat[0]):.5f},{float(bias_lonlat[1]):.5f}"
+            lon, lat = float(bias_lonlat[0]), float(bias_lonlat[1])
+            if not (abs(lon) < 1e-6 and abs(lat) < 1e-6):
+                params["location"] = f"{lon:.5f},{lat:.5f}"
         except Exception as exc:
             QgsMessageLog.logMessage(str(exc), "ParcelAPNManager", Qgis.MessageLevel.Info)
 
@@ -748,12 +914,8 @@ def query_parcel_at_point(lon, lat, layer_url, result_limit=10):
         "returnGeometry": "true",
         "outSR": "4326",
         "resultRecordCount": str(int(result_limit)),
-        "f": "geojson",
     }
-    data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=45000)
-    if data.get("type") != "FeatureCollection":
-        return {"type": "FeatureCollection", "features": []}
-    return data
+    return _query_geojson_with_fallback(layer_url, params, timeout_ms=45000, use_post=False)
 
 
 def search_online_address(
@@ -763,29 +925,29 @@ def search_online_address(
     result_limit=30,
     fallback_point_layer_url="",
     apn_fields=None,
+    bias_lonlat=None,
 ):
     """Search an ArcGIS polygon layer for a property address (or APN) and return GeoJSON.
 
-    1) If input looks like an APN, searches APN fields directly.
-    2) Otherwise searches address_field via SQL LIKE.
-    3) If SQL LIKE returns 0 features (or address_field is empty), geocodes the
-       address and performs a spatial point-in-polygon query on the parcel layer.
+    1) If input looks like an APN/Folio/PIN, searches APN fields directly.
+    2) Otherwise searches address_field via SQL LIKE (stripping city/state/ZIP across all 50 states).
+    3) If SQL LIKE returns 0 features (or address_field is empty), geocodes the address with
+       map-center bias and performs a spatial point-in-polygon query on the parcel layer.
     """
     if is_probable_apn_query(address_text):
-        dashed, data = search_online_apn(
+        formatted, data = search_online_apn(
             address_text,
             fallback_point_layer_url or layer_url,
             apn_fields=apn_fields,
             result_limit=result_limit,
         )
-        return f"APN {dashed}", data
+        return f"APN {formatted}", data
 
     normalized = normalize_address_input(address_text)
     if not normalized:
         return normalized, {"type": "FeatureCollection", "features": []}
 
-    # Strip trailing city/state/zip tokens from SQL LIKE on street-only fields if present
-    street_only = re.split(r"\b(?:PHOENIX|SCOTTSDALE|MESA|TEMPE|CHANDLER|GLENDALE|GILBERT|PEORIA|TUCSON|CASA GRANDE|PRESCOTT|FLAGSTAFF|YUMA|AZ|ARIZONA)\b", normalized)[0].strip(" ,")
+    street_only = extract_street_portion(address_text, normalized)
     query_tokens = [t for t in (street_only or normalized).split() if t]
 
     if address_field and layer_url and query_tokens:
@@ -798,17 +960,17 @@ def search_online_address(
             "returnGeometry": "true",
             "outSR": "4326",
             "resultRecordCount": str(int(result_limit)),
-            "f": "geojson",
         }
         try:
-            data = _network_get_json(query_url(layer_url) + "?" + urlencode(params), timeout_ms=60000)
+            data = _query_geojson_with_fallback(layer_url, params, timeout_ms=60000, use_post=True)
             if data.get("type") == "FeatureCollection" and data.get("features"):
                 return normalized, data
         except Exception as exc:
             QgsMessageLog.logMessage(str(exc), "ParcelAPNManager", Qgis.MessageLevel.Info)
 
-    # Fallback: Geocode US/AZ address -> spatial point-in-polygon parcel query
-    candidates = geocode_us_address(normalized, max_locations=3)
+    # Fallback: Geocode raw address with current map center bias -> spatial point-in-polygon query
+    geocode_query = (address_text or "").strip() if "," in (address_text or "") else normalized
+    candidates = geocode_us_address(geocode_query, max_locations=3, bias_lonlat=bias_lonlat)
     target_url = normalize_layer_url(fallback_point_layer_url or layer_url)
     if candidates and target_url:
         merged_features = []

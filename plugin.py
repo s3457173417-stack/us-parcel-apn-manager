@@ -20,7 +20,7 @@ class ParcelAPNManagerPlugin:
         icon_path = os.path.join(self.plugin_dir, "icon.svg")
         self.action = QAction(QIcon(icon_path), PLUGIN_NAME, self.iface.mainWindow())
         self.action.setObjectName("ParcelAPNDataManagerAction")
-        self.action.setToolTip("Parcel/APN data manager | 地块/APN数据管理器")
+        self.action.setToolTip("US Parcel / APN Data Manager | 全美地块/APN数据管理器")
         self.action.setCheckable(True)
         self.action.triggered.connect(self.run)
         self.iface.addToolBarIcon(self.action)
@@ -45,8 +45,6 @@ class ParcelAPNManagerPlugin:
             | QDockWidget.DockWidgetFeature.DockWidgetFloatable
         )
         self.dock.setWidget(self.dialog)
-        # The panel's own Close button should hide the whole dock, not only
-        # the embedded content widget.
         try:
             self.dialog.close_btn.clicked.disconnect()
         except TypeError:
@@ -54,17 +52,20 @@ class ParcelAPNManagerPlugin:
         self.dialog.close_btn.clicked.connect(self.dock.hide)
         self.dock.visibilityChanged.connect(self._dock_visibility_changed)
 
-        # First creation is intentionally docked on the RIGHT side of QGIS.
         self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
-        self.dock.resize(620, 760)
+        self.dock.resize(620, 780)
 
     def _dock_visibility_changed(self, visible):
         if self.action:
             self.action.blockSignals(True)
             self.action.setChecked(bool(visible))
             self.action.blockSignals(False)
+        if not visible and self.dialog:
+            self.dialog.cleanup_map_overlays()
 
     def unload(self):
+        if self.dialog:
+            self.dialog.cleanup_map_overlays()
         if self.action:
             self.iface.removeToolBarIcon(self.action)
             self.iface.removePluginVectorMenu(PLUGIN_NAME, self.action)
@@ -78,7 +79,6 @@ class ParcelAPNManagerPlugin:
     def run(self, checked=False):
         self._create_dock()
 
-        # Clicking the toolbar/menu action behaves as a panel toggle.
         if checked is False and self.dock.isVisible():
             self.dock.hide()
             return
