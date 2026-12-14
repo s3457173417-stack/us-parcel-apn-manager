@@ -10,6 +10,8 @@
 Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS. Supports local SHP/ZIP parcel scanning, built-in official state/county ArcGIS parcel services, dynamic 50-state US county parcel discovery, map point click parcel query, address/project-folder/APN search with geocoding spatial fallback, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
 
 > ☕ **Support / 赞赏支持**: If this plugin saved you time on your GIS, land development, or surveying projects, feel free to [Buy Me a Coffee on Ko-fi (https://ko-fi.com/susnzhe)](https://ko-fi.com/susnzhe)!
+>
+> 💬 **Feedback & Feature Requests / 欢迎大家反馈**: Need a specific US state/county parcel service added, found a bug, or have feature ideas? Everyone is warmly welcome to share feedback in [**GitHub Discussions**](https://github.com/s3457173417-stack/us-parcel-apn-manager/discussions) or open a [**GitHub Issue**](https://github.com/s3457173417-stack/us-parcel-apn-manager/issues) — 非常欢迎大家在讨论区留言交流、反馈使用问题或提出希望新增的州/县数据源建议！
 
 ## Installation
 
