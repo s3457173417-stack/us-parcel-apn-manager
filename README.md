@@ -1,5 +1,10 @@
 # US Parcel / APN Data Manager for QGIS (`v0.7.2`)
 
+[![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
+[![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
+[![CI](https://github.com/s3457173417-stack/us-parcel-apn-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/s3457173417-stack/us-parcel-apn-manager/actions/workflows/ci.yml)
+[![QGIS 3.22+ / Qt6](https://img.shields.io/badge/QGIS-3.22%2B%20%7C%20Qt6-589632)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20Me%20a%20Coffee%20☕-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/susnzhe)
 
 Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS. Supports local SHP/ZIP parcel scanning, built-in official state/county ArcGIS parcel services, dynamic 50-state US county parcel discovery, map point click parcel query, address/project-folder/APN search with geocoding spatial fallback, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
@@ -7,8 +12,13 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS. Supports l
 > ☕ **Support / 赞赏支持**: If this plugin saved you time on your GIS, land development, or surveying projects, feel free to [Buy Me a Coffee on Ko-fi (https://ko-fi.com/susnzhe)](https://ko-fi.com/susnzhe)!
 
 ## Installation
-1. Download the plugin `.zip` from Releases (or clone this repository into your QGIS `python/plugins/parcel_apn_manager` folder).
-2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
+
+1. **Official QGIS Plugin Repository (Recommended)**:
+   - Open QGIS → **Plugins → Manage and Install Plugins** → search **`US Parcel / APN Data Manager`** → click **Install Plugin**.
+   - Official page: https://plugins.qgis.org/plugins/parcel_apn_manager/
+2. **Manual Install from GitHub Releases**:
+   - Download the latest plugin `.zip` from [GitHub Releases](https://github.com/s3457173417-stack/us-parcel-apn-manager/releases) (or clone this repository into your QGIS `python/plugins/parcel_apn_manager` folder).
+   - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
 
