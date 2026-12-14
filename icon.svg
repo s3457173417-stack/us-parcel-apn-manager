@@ -1,5 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect x="7" y="8" width="50" height="48" rx="4" fill="none" stroke="#4a4a4a" stroke-width="4"/>
-  <path d="M7 26h50M24 8v48M42 8v48M24 40h18" fill="none" stroke="#4a4a4a" stroke-width="3"/>
-  <circle cx="42" cy="40" r="6" fill="#ffffff" stroke="#4a4a4a" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <defs>
+    <linearGradient id="parcelBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="selectedLot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="pinGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark warm-slate badge -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#parcelBg)" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.6"/>
+
+  <!-- Cadastral subdivision parcel map (neighbor lots) -->
+  <g stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round">
+    <!-- Top-left lot -->
+    <polygon points="8,10 30,10 27,25 8,25" fill="#334155"/>
+    <!-- Top-right lot -->
+    <polygon points="30,10 56,10 56,28 27,25" fill="#3b495e"/>
+    <!-- Bottom-left lot -->
+    <polygon points="8,25 22,25 22,54 8,54" fill="#3b495e"/>
+    <!-- Bottom-middle lot -->
+    <polygon points="22,43 44,43 44,54 22,54" fill="#334155"/>
+    <!-- Right-lower lot -->
+    <polygon points="44,28 56,28 56,54 44,54" fill="#334155"/>
+  </g>
+
+  <!-- Highlighted active target Parcel polygon in warm amber-gold -->
+  <polygon points="22,25 44,27 44,43 22,43" fill="url(#selectedLot)" stroke="#fef3c7" stroke-width="2.2" stroke-linejoin="round"/>
+
+  <!-- Subtle APN tag lines inside neighboring bottom lot -->
+  <rect x="11" y="47" width="8" height="2.4" rx="1.2" fill="#cbd5e1" fill-opacity="0.7"/>
+  <rect x="26" y="47.5" width="14" height="2.4" rx="1.2" fill="#fde68a" fill-opacity="0.85"/>
+
+  <!-- Bold map location pin dropping onto the highlighted parcel -->
+  <path d="M35 11 C28.8 11 24 15.8 24 21.8 C24 29.8 35 39.5 35 39.5 C35 39.5 46 29.8 46 21.8 C46 15.8 41.2 11 35 11 Z" fill="url(#pinGrad)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="35" cy="21.5" r="4.3" fill="#ffffff"/>
 </svg>
