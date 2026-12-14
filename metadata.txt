@@ -2,7 +2,8 @@
 name=US Parcel / APN Data Manager
 qgisMinimumVersion=3.22
 description=Nationwide US Parcel/APN Manager (All 50 States, 37 live-verified built-in state/county services + spatially verified discovery): live map highlight preview, continuous map click picker, batch APN list lookup, property attribute summary & CSV export, local SHP/GPKG/GeoJSON/ZIP scanner, custom URL bookmarks, GPKG/SHP/DXF/GeoJSON export, and 4 languages (EN/ZH/ES/FR).
-version=0.8.1
+version=0.8.2
+changelog=0.8.2: Clean up toolbar tooltip, local scanner statuses, and error messages so English/Spanish/French UI modes contain zero mixed Chinese text; live-refresh scanned table status when switching language.
 supportsQt6=True
 author=s3457173417-stack
 email=3457173417@qq.com

@@ -1,4 +1,4 @@
-# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.8.1`)
+# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.8.2`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
@@ -23,6 +23,10 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuri
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.8.2 — Pure-Language Localization & Toolbar Tooltip Polish
+- Removed hardcoded mixed English/Chinese toolbar tooltip, local scanner status labels, and network/CRS error messages so `English`, `Español`, and `Français` modes contain zero stray Chinese text.
+- Added full 4-language dynamic localization for local scanner statuses and CRS labels (including live refresh when switching languages).
 
 ## v0.8.1 — 37 Live-Verified US Sources (LA 2.43M, NC Statewide 5.94M, TX Houston/Dallas/Austin)
 - Upgraded **Los Angeles County (`CA`)** to the official LA County Assessor service (**2.43M parcels** with `SitusAddress`, `SitusCity`, `SitusZIP`, `APN`, `AIN`).
