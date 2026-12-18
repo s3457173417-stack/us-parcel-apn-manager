@@ -327,7 +327,7 @@ TRANSLATIONS = {
     "Continuous pick (right-click stops)": {
         "zh_TW": "連續點選多地塊（右鍵結束）", "es": "Selección continua", "fr": "Clic continu",
         "de": "Fortlaufend wählen", "pt": "Seleção contínua", "ja": "連続選択 (右クリック終了)",
-        "ko": "연속 선택 (우클릭 종료)", "it": "Selezione continua", "ru": "Серийный выбор (ПКМ стоп)",
+        "ko": "연속 선택 (우클릭 종료)", "it": "Selezione continua", "ru": "Серийный выбор",
     },
     "Sync output to project folder": {
         "zh_TW": "讀取資料夾同步輸出目錄", "es": "Sincronizar salida", "fr": "Sync dossier sortie",
