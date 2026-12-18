@@ -79,6 +79,14 @@ from .parcel_io import (
     transform_canvas_center_wgs84,
     transform_canvas_extent_to_service,
 )
+from .i18n import (
+    EXTENT_PROMPT_TEXTS,
+    READY_TEXTS,
+    SUPPORTED_LANG_CODES,
+    SUPPORTED_LANG_SET,
+    format_msg,
+    translate,
+)
 from .sources import (
     ACRES_FIELD_CANDIDATES,
     ADDRESS_FIELD_CANDIDATES,
@@ -123,7 +131,7 @@ class ParcelDialog(QWidget):
         self.previous_map_tool = None
         self.preview_band = None
         self.lang = self.settings.value(f"{SETTINGS_ROOT}/ui_lang", "en", type=str)
-        if self.lang not in ("en", "zh", "es", "fr"):
+        if self.lang not in SUPPORTED_LANG_SET:
             self.lang = "en"
 
         self._load_bookmarks()
@@ -179,13 +187,7 @@ class ParcelDialog(QWidget):
             self._current_online_layer_id = None
 
     def tr(self, zh, en, es="", fr=""):
-        if self.lang == "zh":
-            return zh
-        if self.lang == "es":
-            return es or en
-        if self.lang == "fr":
-            return fr or en
-        return en
+        return translate(self.lang, zh, en, es=es, fr=fr)
 
     # ---------------- Bookmarks ----------------
 
@@ -322,7 +324,7 @@ class ParcelDialog(QWidget):
             lambda: QDesktopServices.openUrl(QUrl("https://ko-fi.com/susnzhe"))
         )
         self.lang_combo = QComboBox()
-        self.lang_combo.setFixedWidth(102)
+        self.lang_combo.setFixedWidth(108)
         for label, code in LANGUAGES:
             self.lang_combo.addItem(label, code)
         idx = self.lang_combo.findData(self.lang)
@@ -340,6 +342,7 @@ class ParcelDialog(QWidget):
         root.addWidget(self.intro)
 
         self.tabs = QTabWidget()
+        self.tabs.setUsesScrollButtons(False)
         self.local_tab = self._build_local_tab()
         self.online_tab = self._build_online_tab()
         self.tabs.addTab(self.local_tab, "")
@@ -606,12 +609,12 @@ class ParcelDialog(QWidget):
 
     def _on_language_changed(self, _idx=0):
         lang = self.lang_combo.currentData() or "en"
-        self.lang = lang
+        self.lang = lang if lang in SUPPORTED_LANG_SET else "en"
         self.settings.setValue(f"{SETTINGS_ROOT}/ui_lang", self.lang)
         self._retranslate_ui()
 
     def toggle_language(self):
-        order = ["en", "zh", "es", "fr"]
+        order = SUPPORTED_LANG_CODES
         nxt = order[(order.index(self.lang) + 1) % len(order)] if self.lang in order else "en"
         self.lang = nxt
         self.settings.setValue(f"{SETTINGS_ROOT}/ui_lang", self.lang)
@@ -655,7 +658,7 @@ class ParcelDialog(QWidget):
         self.search_box.setTitle(self.tr("已加载图层 APN 定位", "Search APN in Loaded Layer", "Buscar APN en Capa Cargada", "Rechercher APN dans la Couche"))
         self.apn_search.setPlaceholderText(self.tr("例如：219-47-413、3040120010010（回车直接定位）", "e.g. 219-47-413 or 3040120010010 (press Enter)", "Ej.: 219-47-413 o 3040120010010 (Enter)", "Ex. : 219-47-413 ou 3040120010010 (Entrée)"))
         self.btn_search_apn.setText(self.tr("选择并缩放", "Select + Zoom", "Seleccionar + Zoom", "Sélectionner + Zoom"))
-        if self.status.text() in ("", "就绪", "Ready", "Listo", "Prêt"):
+        if self.status.text() in READY_TEXTS:
             self.status.setText(self.tr("就绪", "Ready", "Listo", "Prêt"))
         self.close_btn.setText(self.tr("关闭", "Close", "Cerrar", "Fermer"))
 
@@ -739,10 +742,7 @@ class ParcelDialog(QWidget):
             self.tr("邮编", "ZIP", "CP", "Code postal"),
         ])
         if self.address_normalized:
-            self.address_normalized_label.setText(self.tr(
-                f"识别查询：{self.address_normalized}",
-                f"Parsed query: {self.address_normalized}",
-            ))
+            self.address_normalized_label.setText(format_msg(self.lang, "parsed_query", q=self.address_normalized))
         else:
             self.address_normalized_label.setText(self.tr(
                 "提示：点击结果行可先在地图高亮预览轮廓，按 Ctrl/Shift 可多选合并下载。",
@@ -762,7 +762,7 @@ class ParcelDialog(QWidget):
         self.btn_download_address.setText(self.tr("下载选中地块", "Export Selected", "Exportar Sel.", "Exporter Sél."))
 
         self.extent_box.setTitle(self.tr("3. 当前地图工作范围（POST 分页防超时）", "3. Current Map Work Extent (POST Pagination)", "3. Extensión Actual del Mapa", "3. Emprise Actuelle de la Carte"))
-        if not self.extent_info.text() or any(w in self.extent_info.text() for w in ("Click", "点击", "Haga", "Cliquez")):
+        if self.extent_info.text() in EXTENT_PROMPT_TEXTS:
             self.extent_info.setText(self.tr("点击“检查范围”查询地块数量。", "Click 'Check Extent' to query the parcel count.", "Haga clic en 'Verificar Extensión' para contar parcelas.", "Cliquez sur 'Vérifier l'emprise' pour compter les parcelles."))
         self.lbl_extent_status.setText(self.tr("状态：", "Status:", "Estado:", "État :"))
         self.check_btn.setText(self.tr("检查范围", "Check Extent", "Verificar Extensión", "Vérifier l'emprise"))
@@ -1273,19 +1273,9 @@ class ParcelDialog(QWidget):
         if url:
             self.btn_open_assessor.setEnabled(True)
             if kind in ("attribute", "assessor_direct"):
-                self.btn_open_assessor.setToolTip(self.tr(
-                    f"打开该地块官方 Assessor 详情页：\n{url}",
-                    f"Open official parcel Assessor page:\n{url}",
-                    f"Abrir página oficial del Catastro para esta parcela:\n{url}",
-                    f"Ouvrir la page officielle de cette parcelle :\n{url}",
-                ))
+                self.btn_open_assessor.setToolTip(format_msg(self.lang, "assessor_tip_direct", url=url))
             else:
-                self.btn_open_assessor.setToolTip(self.tr(
-                    f"打开该县/州官方 Assessor / 地籍查询门户：\n{url}",
-                    f"Open official County Assessor / GIS Parcel Portal:\n{url}",
-                    f"Abrir portal oficial del Catastro / SIG:\n{url}",
-                    f"Ouvrir le portail officiel du Cadastre / SIG :\n{url}",
-                ))
+                self.btn_open_assessor.setToolTip(format_msg(self.lang, "assessor_tip_portal", url=url))
         else:
             self.btn_open_assessor.setEnabled(False)
             self.btn_open_assessor.setToolTip(self.tr(
@@ -1305,12 +1295,7 @@ class ParcelDialog(QWidget):
             self.btn_open_assessor.setEnabled(False)
             return
         QDesktopServices.openUrl(QUrl(safe))
-        self.status.setText(self.tr(
-            f"已在浏览器打开官方地籍页面：{safe}",
-            f"Opened official Assessor / Viewer page: {safe}",
-            f"Página oficial del Catastro abierta: {safe}",
-            f"Page officielle du Cadastre ouverte : {safe}",
-        ))
+        self.status.setText(format_msg(self.lang, "assessor_opened", url=safe))
 
     def _on_address_selection_changed(self):
         feats = self._selected_address_features()
@@ -1328,18 +1313,8 @@ class ParcelDialog(QWidget):
             self.prop_summary.setText(summary)
             self.prop_summary.setVisible(bool(summary))
         else:
-            self.btn_download_address.setText(self.tr(
-                f"合并下载 {len(feats)} 块",
-                f"Export {len(feats)} Selected",
-                f"Exportar {len(feats)} Sel.",
-                f"Exporter {len(feats)} Sél.",
-            ))
-            self.prop_summary.setText(self.tr(
-                f"已选中 <b>{len(feats)}</b> 个地块（地图已同步高亮预览，点击右侧按钮可一次性合并导出）。",
-                f"<b>{len(feats)}</b> parcels selected (highlighted on map; click Export to save as one merged file).",
-                f"<b>{len(feats)}</b> parcelas seleccionadas (resaltadas en el mapa; haga clic en Exportar para combinarlas).",
-                f"<b>{len(feats)}</b> parcelles sélectionnées (surlignées sur la carte ; cliquez sur Exporter pour fusionner).",
-            ))
+            self.btn_download_address.setText(format_msg(self.lang, "export_n", n=len(feats)))
+            self.prop_summary.setText(format_msg(self.lang, "multi_summary", n=len(feats)))
             self.prop_summary.setVisible(True)
         self._preview_selected_features_on_map(feats, zoom=(not self.chk_continuous_pick.isChecked()))
 

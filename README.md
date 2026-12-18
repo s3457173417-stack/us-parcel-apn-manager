@@ -1,4 +1,4 @@
-# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.1`)
+# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.2`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
@@ -7,7 +7,7 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20Me%20a%20Coffee%20☕-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/susnzhe)
 
-Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuring **37 live-verified official built-in ArcGIS services (16 statewide + 21 major counties, >50M US parcels)** plus spatially verified 50-state county discovery, custom URL bookmarks, live `QgsRubberBand` map polygon preview, continuous multi-parcel map picking, batch APN list lookup, Assessor property summary card, **one-click Official Assessor / Parcel Viewer webpage link**, CSV export, HTTP POST pagination with Esri JSON fallback & cancel, local `SHP/GPKG/GeoJSON/ZIP` scanning, `GPKG/SHP/DXF/GeoJSON` export, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
+Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuring **37 live-verified official built-in ArcGIS services (16 statewide + 21 major counties, >50M US parcels)** plus spatially verified 50-state county discovery, custom URL bookmarks, live `QgsRubberBand` map polygon preview, continuous multi-parcel map picking, batch APN list lookup, Assessor property summary card, **one-click Official Assessor / Parcel Viewer webpage link**, CSV export, HTTP POST pagination with Esri JSON fallback & cancel, local `SHP/GPKG/GeoJSON/ZIP` scanning, `GPKG/SHP/DXF/GeoJSON` export, one-click satellite basemap, and an **11-language UI** (`English` default, `简体中文`, `繁體中文`, `Español`, `Français`, `Deutsch`, `Português`, `日本語`, `한국어`, `Italiano`, `Русский`).
 
 > ☕ **Support / 赞赏支持**: If this plugin saved you time on your GIS, land development, or surveying projects, feel free to [Buy Me a Coffee on Ko-fi (https://ko-fi.com/susnzhe)](https://ko-fi.com/susnzhe)!
 >
@@ -23,6 +23,9 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuri
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.9.2 — 11-Language International UI
+- Expanded UI localization to **11 languages** (`English` default, `简体中文`, `繁體中文`, `Español`, `Français`, `Deutsch`, `Português`, `日本語`, `한국어`, `Italiano`, `Русский`) via a clean dedicated `i18n.py` module, audited across all 11 languages in QGIS 3.44.10 LTR with zero text leaks or clipped controls.
 
 ## v0.9.1 — Windows Zero-Temp Export (`/vsimem/`) & UI Polish
 - Fixed Windows `[WinError 32]` file-lock warnings and leftover temporary `.geojson` files when exporting parcels to GeoPackage, Shapefile, or DXF by staging intermediate GeoJSON directly in GDAL's in-memory `/vsimem/` filesystem.

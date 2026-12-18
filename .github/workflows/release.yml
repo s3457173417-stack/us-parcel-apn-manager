@@ -74,7 +74,7 @@ jobs:
               "- Live map polygon preview, continuous multi-parcel click picker, batch APN list lookup, Assessor property summary card, and one-click official Assessor/Viewer webpage link (zero scraping)",
               "- Multi-format export (`GPKG` / `SHP` / `DXF` / `GeoJSON` + CSV), HTTP POST pagination with cancel, custom URL bookmarks, and one-click satellite basemap",
               "- QGIS 3.22 – 4.99 ready (PyQt6/Qt6 compatible) and 100% pass rate on QGIS official Security Scan (Bandit)",
-              "- 4-language UI (`English`, `简体中文`, `Español`, `Français`) and optional Ko-fi support link",
+              "- 11-language UI (`English`, `简体中文`, `繁體中文`, `Español`, `Français`, `Deutsch`, `Português`, `日本語`, `한국어`, `Italiano`, `Русский`) and optional Ko-fi support link",
           ])
           Path("release_notes.md").write_text(notes, encoding="utf-8")
           print(f"Created {out_zip} ({out_zip.stat().st_size} bytes)")

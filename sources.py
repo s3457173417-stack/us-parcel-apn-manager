@@ -1,7 +1,9 @@
 from urllib.parse import quote, urlparse
 
+from .i18n import LANGUAGES
+
 PLUGIN_NAME = "US Parcel / APN Data Manager"
-PLUGIN_VERSION = "0.9.1"
+PLUGIN_VERSION = "0.9.2"
 SETTINGS_ROOT = "ParcelAPNDataManager"
 
 ONLINE_SOFT_LIMIT = 50000
@@ -11,13 +13,6 @@ ADDRESS_RESULT_LIMIT = 30
 AUTO_US_KEY = "auto_us"
 # Keep AUTO_AZ_KEY alias for backward compatibility
 AUTO_AZ_KEY = AUTO_US_KEY
-
-LANGUAGES = [
-    ("English", "en"),
-    ("简体中文", "zh"),
-    ("Español", "es"),
-    ("Français", "fr"),
-]
 
 EXPORT_FORMATS = [
     ("GeoPackage (.gpkg)", "gpkg"),
