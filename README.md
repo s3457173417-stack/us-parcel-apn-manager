@@ -1,4 +1,4 @@
-# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.0`)
+# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.1`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
@@ -23,6 +23,10 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuri
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.9.1 — Windows Zero-Temp Export (`/vsimem/`) & UI Polish
+- Fixed Windows `[WinError 32]` file-lock warnings and leftover temporary `.geojson` files when exporting parcels to GeoPackage, Shapefile, or DXF by staging intermediate GeoJSON directly in GDAL's in-memory `/vsimem/` filesystem.
+- Fixed Qt `QGroupBox` single-`&` mnemonic underlines (`Output Folder & Format`), shortened Section 2 title so it never clips at 420px dock width, and cleanly formatted numeric square footage / acreage / valuation in the Property Summary card.
 
 ## v0.9.0 — Official Assessor / Viewer Web Link, QGIS 4 Metadata & Search Tags
 - Added **Assessor ↗ (`Open Official Assessor / Parcel Viewer`)** button next to Copy APN using strictly validated `http`/`https` browser links (zero scraping) with 3-tier resolution:

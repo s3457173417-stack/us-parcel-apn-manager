@@ -3,8 +3,9 @@ name=US Parcel / APN Data Manager
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
 description=Nationwide US Parcel/APN Manager (All 50 States, 37 live-verified built-in state/county services + spatially verified discovery): live map highlight preview, continuous map click picker, batch APN list lookup, property attribute summary, one-click official Assessor/Viewer web link, CSV export, local SHP/GPKG/GeoJSON/ZIP scanner, custom URL bookmarks, GPKG/SHP/DXF/GeoJSON export, and 4 languages (EN/ZH/ES/FR).
-version=0.9.0
-changelog=0.9.0: Added one-click Official Assessor / Parcel Viewer webpage button (strict http/https validation with 3-tier resolution: feature URL attribute -> verified built-in County Assessor/Statewide portal -> clean disabled state, zero scraping); completed 4-language multi-select UI strings; added high-visibility QGIS Hub tags (us-parcels, parcel-data) and QGIS 4 (qgisMaximumVersion=4.99) metadata cleanup.
+version=0.9.1
+changelog=0.9.1: Eliminated Windows [WinError 32] file-lock bug and leftover temporary .geojson files during GPKG/SHP/DXF export by staging intermediate GeoJSON in GDAL in-memory filesystem (/vsimem/); fixed Qt groupbox '&' mnemonic underlines and overly long Section 2 title overflow; cleanly formatted numeric area and valuation in Property Summary card.
+  0.9.0: Added one-click Official Assessor / Parcel Viewer webpage button (strict http/https validation with 3-tier resolution: feature URL attribute -> verified built-in County Assessor/Statewide portal -> clean disabled state, zero scraping); completed 4-language multi-select UI strings; added high-visibility QGIS Hub tags (us-parcels, parcel-data) and QGIS 4 (qgisMaximumVersion=4.99) metadata cleanup.
 author=s3457173417-stack
 email=3457173417@qq.com
 repository=https://github.com/s3457173417-stack/us-parcel-apn-manager

@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import re
+import uuid
 from datetime import datetime
 
 from qgis.PyQt.QtCore import QSettings, Qt, QStandardPaths, QUrl
@@ -709,7 +710,7 @@ class ParcelDialog(QWidget):
             "Sources d'État intégrées pour 16 États + comtés TX/CA/AZ ; découverte vérifiée pour les autres États et favoris personnalisés.",
         ))
 
-        self.address_box.setTitle(self.tr("2. 按地址 / 文件夹 / APN / 批量 APN / 地图点击查找（支持地图预览与多选）", "2. Find Parcels by Address / Folder / APN / Batch / Map Click (Preview & Multi-Select)", "2. Buscar Parcelas por Dirección / Carpeta / APN / Lote / Mapa", "2. Chercher Parcelles par Adresse / Dossier / APN / Lot / Carte"))
+        self.address_box.setTitle(self.tr("2. 按地址 / 文件夹 / APN / 批量 / 地图点击查找", "2. Find Parcels (Address / Folder / APN / Map)", "2. Buscar Parcelas (Dirección / Carpeta / APN / Mapa)", "2. Chercher Parcelles (Adresse / Dossier / APN / Carte)"))
         self.lbl_address.setText(self.tr("地址/APN：", "Addr/APN:", "Dir./APN:", "Adr./APN :"))
         self.address_search.setPlaceholderText(self.tr(
             "地址、项目文件夹名或任意美国 APN/Folio/PIN（如 219-47-413）",
@@ -766,7 +767,7 @@ class ParcelDialog(QWidget):
         self.lbl_extent_status.setText(self.tr("状态：", "Status:", "Estado:", "État :"))
         self.check_btn.setText(self.tr("检查范围", "Check Extent", "Verificar Extensión", "Vérifier l'emprise"))
 
-        self.output_box.setTitle(self.tr("4. 输出目录与格式", "4. Output Folder & Format", "4. Carpeta y Formato de Salida", "4. Dossier et Format de Sortie"))
+        self.output_box.setTitle(self.tr("4. 输出目录与格式", "4. Output Folder && Format", "4. Carpeta y Formato de Salida", "4. Dossier et Format de Sortie"))
         self.lbl_output_folder.setText(self.tr("目录：", "Folder:", "Carpeta:", "Dossier :"))
         self.lbl_export_fmt.setText(self.tr("格式：", "Format:", "Formato:", "Format :"))
         self.btn_output.setText(self.tr("选择文件夹", "Choose Folder", "Elegir Carpeta", "Choisir Dossier"))
@@ -1226,15 +1227,26 @@ class ParcelDialog(QWidget):
             parts.append(f"<b>{self.tr('业主', 'Owner')}:</b> {owner}")
         area_bits = []
         if acres:
-            area_bits.append(f"{acres} ac")
+            try:
+                area_bits.append(f"{float(acres):,.2f} ac")
+            except (TypeError, ValueError):
+                area_bits.append(f"{acres} ac")
         if sqft:
-            area_bits.append(f"{sqft} sq ft")
+            try:
+                area_bits.append(f"{float(sqft):,.0f} sq ft")
+            except (TypeError, ValueError):
+                area_bits.append(f"{sqft} sq ft")
         if area_bits:
             parts.append(f"<b>{self.tr('面积', 'Area')}:</b> {' / '.join(area_bits)}")
         if zoning:
             parts.append(f"<b>{self.tr('用途/分区', 'Zoning/Use')}:</b> {zoning}")
         if val:
-            parts.append(f"<b>{self.tr('估值', 'Value')}:</b> {val}")
+            try:
+                val_num = float(str(val).replace(",", "").replace("$", "").strip())
+                val_disp = f"${val_num:,.0f}"
+            except (TypeError, ValueError):
+                val_disp = str(val)
+            parts.append(f"<b>{self.tr('估值', 'Value')}:</b> {val_disp}")
         if legal:
             short_legal = legal if len(legal) <= 95 else legal[:94] + "…"
             parts.append(f"<b>{self.tr('地籍描述', 'Legal')}:</b> {short_legal}")
@@ -1918,27 +1930,44 @@ class ParcelDialog(QWidget):
 
     # ---------------- Multi-Format Export (GPKG / SHP / DXF / GeoJSON) ----------------
 
-    def _export_temp_layer(self, temp_layer, geojson_path, out_dir, base, layer_name):
+    def _export_feature_collection(self, collection, out_dir, base, layer_name, temp_layer_name=None):
+        """Export a GeoJSON FeatureCollection to GPKG/SHP/DXF/GeoJSON without leaving temp files on Windows."""
         fmt = self.export_fmt_combo.currentData() or "gpkg"
+        raw_text = json.dumps(collection, ensure_ascii=False)
+
         if fmt == "geojson":
-            return temp_layer, geojson_path
+            geojson_path = os.path.join(out_dir, base + ".geojson")
+            with open(geojson_path, "w", encoding="utf-8") as f:
+                f.write(raw_text)
+            return QgsVectorLayer(geojson_path, temp_layer_name or layer_name, "ogr"), geojson_path
 
         ext_map = {"gpkg": ".gpkg", "shp": ".shp", "dxf": ".dxf"}
         drv_map = {"gpkg": "GPKG", "shp": "ESRI Shapefile", "dxf": "DXF"}
         out_path = os.path.join(out_dir, base + ext_map.get(fmt, ".gpkg"))
         driver = drv_map.get(fmt, "GPKG")
 
-        ok = self._write_vector_file(temp_layer, out_path, driver, layer_name)
-        if ok:
-            del temp_layer
-            try:
-                os.remove(geojson_path)
-            except OSError as exc:
-                QgsMessageLog.logMessage(str(exc), PLUGIN_NAME, Qgis.MessageLevel.Info)
-            final_layer = QgsVectorLayer(out_path, layer_name, "ogr")
-            return final_layer, out_path
+        # Stage intermediate GeoJSON in GDAL in-memory filesystem (/vsimem/) to avoid Windows OGR pool file locks.
+        from osgeo import gdal
 
-        return temp_layer, geojson_path
+        vsi_path = f"/vsimem/parcel_export_{uuid.uuid4().hex}.geojson"
+        gdal.FileFromMemBuffer(vsi_path, raw_text.encode("utf-8"))
+        ok = False
+        try:
+            temp_layer = QgsVectorLayer(vsi_path, temp_layer_name or layer_name, "ogr")
+            if temp_layer.isValid():
+                ok = self._write_vector_file(temp_layer, out_path, driver, layer_name)
+            temp_layer = None
+        finally:
+            gdal.Unlink(vsi_path)
+
+        if ok and os.path.exists(out_path):
+            return QgsVectorLayer(out_path, layer_name, "ogr"), out_path
+
+        # Fallback: write GeoJSON directly if target driver failed
+        geojson_path = os.path.join(out_dir, base + ".geojson")
+        with open(geojson_path, "w", encoding="utf-8") as f:
+            f.write(raw_text)
+        return QgsVectorLayer(geojson_path, temp_layer_name or layer_name, "ogr"), geojson_path
 
     def _write_vector_file(self, layer, out_path, driver_name="GPKG", layer_name="Parcels"):
         try:
@@ -2001,29 +2030,19 @@ class ParcelDialog(QWidget):
             base = f"{safe_name(cfg.get('short_name', 'Parcel'))}_Batch_{len(features)}parcels_{stamp}"
             layer_name = f"{safe_name(cfg.get('short_name', 'Parcels'))}_{len(features)}lots"
 
-        geojson_path = os.path.join(out_dir, base + ".geojson")
         collection = {"type": "FeatureCollection", "features": features}
-
         try:
-            with open(geojson_path, "w", encoding="utf-8") as f:
-                json.dump(collection, f, ensure_ascii=False)
+            final_layer, saved_path = self._export_feature_collection(collection, out_dir, base, layer_name)
         except Exception as exc:
             QMessageBox.critical(self, PLUGIN_NAME, self.tr(f"保存地块失败：\n{exc}", f"Could not save parcel(s):\n{exc}"))
             return
 
-        temp_layer = QgsVectorLayer(geojson_path, layer_name, "ogr")
-        if not temp_layer.isValid():
-            QMessageBox.warning(self, PLUGIN_NAME, self.tr(
-                "地块已找到，但 QGIS 无法读取下载的 GeoJSON。",
-                "Parcel found, but QGIS could not read the downloaded GeoJSON.",
-            ))
-            return
-
-        final_layer, saved_path = self._export_temp_layer(temp_layer, geojson_path, out_dir, base, layer_name)
         if not final_layer.isValid():
             QMessageBox.critical(self, PLUGIN_NAME, self.tr(
-                "文件已保存，但 QGIS 无法加载该地块。",
-                "The file was saved, but QGIS could not load the parcel.",
+                "地块已找到，但 QGIS 无法读取或加载导出的文件。",
+                "Parcel found, but QGIS could not read or load the exported file.",
+                "Parcela encontrada, pero QGIS no pudo leer o cargar el archivo exportado.",
+                "Parcelle trouvée, mais QGIS n'a pas pu lire ou charger le fichier exporté.",
             ))
             return
 
@@ -2190,25 +2209,21 @@ class ParcelDialog(QWidget):
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_base = re.sub(r"[^A-Za-z0-9_-]+", "_", short_name).strip("_") or "Parcels"
         base = f"{safe_base}_{stamp}"
-        geojson_path = os.path.join(out_dir, f"{base}.geojson")
         try:
-            with open(geojson_path, "w", encoding="utf-8") as f:
-                json.dump(geojson, f, ensure_ascii=False)
+            final_layer, saved_path = self._export_feature_collection(
+                geojson, out_dir, base, safe_base, temp_layer_name=base
+            )
         except Exception as exc:
-            QMessageBox.critical(self, PLUGIN_NAME, self.tr(f"保存 GeoJSON 失败：\n{exc}", f"Could not save GeoJSON:\n{exc}"))
+            QMessageBox.critical(self, PLUGIN_NAME, self.tr(f"保存地块失败：\n{exc}", f"Could not save parcels:\n{exc}"))
             return
 
-        temp_layer = QgsVectorLayer(geojson_path, base, "ogr")
-        if not temp_layer.isValid():
-            QMessageBox.warning(self, PLUGIN_NAME, self.tr(
-                f"数据已下载，但 QGIS 无法打开 GeoJSON。\n{geojson_path}",
-                f"Data downloaded but QGIS could not open the GeoJSON.\n{geojson_path}",
-            ))
-            return
-
-        final_layer, saved_path = self._export_temp_layer(temp_layer, geojson_path, out_dir, base, safe_base)
         if not final_layer.isValid():
-            QMessageBox.critical(self, PLUGIN_NAME, self.tr("文件已保存但无法载入 QGIS。", "Saved data could not be loaded into QGIS."))
+            QMessageBox.critical(self, PLUGIN_NAME, self.tr(
+                "文件已保存但无法载入 QGIS。",
+                "Saved data could not be loaded into QGIS.",
+                "Los datos guardados no se pudieron cargar en QGIS.",
+                "Impossible de charger les données enregistrées dans QGIS.",
+            ))
             return
 
         QgsProject.instance().addMapLayer(final_layer)
