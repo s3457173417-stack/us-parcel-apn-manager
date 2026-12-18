@@ -96,6 +96,8 @@ from .sources import (
     SQFT_FIELD_CANDIDATES,
     VALUE_FIELD_CANDIDATES,
     ZONING_FIELD_CANDIDATES,
+    resolve_official_parcel_url,
+    sanitize_http_url,
 )
 
 
@@ -524,6 +526,9 @@ class ParcelDialog(QWidget):
         self.btn_copy_apn = QPushButton()
         self.btn_copy_apn.clicked.connect(self.copy_selected_parcel_info)
         self.btn_copy_apn.setEnabled(False)
+        self.btn_open_assessor = QPushButton()
+        self.btn_open_assessor.clicked.connect(self.open_official_assessor_page)
+        self.btn_open_assessor.setEnabled(False)
         self.btn_export_csv = QPushButton()
         self.btn_export_csv.clicked.connect(self.export_results_csv)
         self.btn_export_csv.setEnabled(False)
@@ -534,6 +539,7 @@ class ParcelDialog(QWidget):
         self.btn_download_address.clicked.connect(self.download_selected_address_parcel)
         self.btn_download_address.setEnabled(False)
         address_action_row.addWidget(self.btn_copy_apn)
+        address_action_row.addWidget(self.btn_open_assessor)
         address_action_row.addWidget(self.btn_export_csv)
         address_action_row.addWidget(self.btn_clear_results)
         address_action_row.addStretch(1)
@@ -742,7 +748,15 @@ class ParcelDialog(QWidget):
                 "Tip: Click any row to preview its polygon outline on the map; Ctrl/Shift-click to export multiple parcels together.",
             ))
         self.btn_copy_apn.setText(self.tr("复制 APN", "Copy APN", "Copiar APN", "Copier APN"))
-        self.btn_export_csv.setText(self.tr("导出 CSV", "Export CSV", "Exportar CSV", "Export CSV"))
+        self.btn_open_assessor.setText(self.tr("官方网页 ↗", "Assessor ↗", "Catastro ↗", "Cadastre ↗"))
+        self._update_assessor_button_state(self._selected_address_features())
+        self.btn_export_csv.setText(self.tr("导出 CSV", "CSV", "CSV", "CSV"))
+        self.btn_export_csv.setToolTip(self.tr(
+            "将搜索结果表导出为 CSV 属性表",
+            "Export search results table to CSV",
+            "Exportar tabla de resultados a CSV",
+            "Exporter le tableau des résultats en CSV",
+        ))
         self.btn_clear_results.setText(self.tr("清空", "Clear", "Limpiar", "Effacer"))
         self.btn_download_address.setText(self.tr("下载选中地块", "Export Selected", "Exportar Sel.", "Exporter Sél."))
 
@@ -1231,11 +1245,67 @@ class ParcelDialog(QWidget):
                     parts.append(f"<b>{k}:</b> {str(v)[:50]}")
         return " &nbsp;|&nbsp; ".join(parts)
 
+    def _update_assessor_button_state(self, feats):
+        if not feats:
+            self._current_assessor_url = ""
+            self.btn_open_assessor.setEnabled(False)
+            self.btn_open_assessor.setToolTip(self.tr(
+                "选中地块后可一键打开官方 Assessor / 地籍网页（查看契约、税单或地块详情）",
+                "Select a parcel to open its official County Assessor / Parcel Viewer webpage",
+                "Seleccione una parcela para abrir la web oficial del Catastro / Assessor",
+                "Sélectionnez une parcelle pour ouvrir la page officielle du Cadastre / Assessor",
+            ))
+            return
+        url, kind = resolve_official_parcel_url(feats[0], self._active_search_cfg)
+        self._current_assessor_url = url
+        if url:
+            self.btn_open_assessor.setEnabled(True)
+            if kind in ("attribute", "assessor_direct"):
+                self.btn_open_assessor.setToolTip(self.tr(
+                    f"打开该地块官方 Assessor 详情页：\n{url}",
+                    f"Open official parcel Assessor page:\n{url}",
+                    f"Abrir página oficial del Catastro para esta parcela:\n{url}",
+                    f"Ouvrir la page officielle de cette parcelle :\n{url}",
+                ))
+            else:
+                self.btn_open_assessor.setToolTip(self.tr(
+                    f"打开该县/州官方 Assessor / 地籍查询门户：\n{url}",
+                    f"Open official County Assessor / GIS Parcel Portal:\n{url}",
+                    f"Abrir portal oficial del Catastro / SIG:\n{url}",
+                    f"Ouvrir le portail officiel du Cadastre / SIG :\n{url}",
+                ))
+        else:
+            self.btn_open_assessor.setEnabled(False)
+            self.btn_open_assessor.setToolTip(self.tr(
+                "当前动态图层未提供官方 Assessor 网址（仅在属性含官方链接或使用内置官方源时可用）",
+                "No verified official Assessor/Viewer URL available for this county layer",
+                "No hay una URL oficial del Catastro verificada para esta capa",
+                "Aucune URL officielle de cadastre vérifiée pour cette couche",
+            ))
+
+    def open_official_assessor_page(self):
+        feats = self._selected_address_features()
+        url = getattr(self, "_current_assessor_url", "")
+        if not url and feats:
+            url, _ = resolve_official_parcel_url(feats[0], self._active_search_cfg)
+        safe = sanitize_http_url(url)
+        if not safe:
+            self.btn_open_assessor.setEnabled(False)
+            return
+        QDesktopServices.openUrl(QUrl(safe))
+        self.status.setText(self.tr(
+            f"已在浏览器打开官方地籍页面：{safe}",
+            f"Opened official Assessor / Viewer page: {safe}",
+            f"Página oficial del Catastro abierta: {safe}",
+            f"Page officielle du Cadastre ouverte : {safe}",
+        ))
+
     def _on_address_selection_changed(self):
         feats = self._selected_address_features()
         has_sel = bool(feats)
         self.btn_download_address.setEnabled(has_sel)
         self.btn_copy_apn.setEnabled(has_sel)
+        self._update_assessor_button_state(feats)
         if not feats:
             self.prop_summary.setVisible(False)
             self._clear_preview()
@@ -1249,10 +1319,14 @@ class ParcelDialog(QWidget):
             self.btn_download_address.setText(self.tr(
                 f"合并下载 {len(feats)} 块",
                 f"Export {len(feats)} Selected",
+                f"Exportar {len(feats)} Sel.",
+                f"Exporter {len(feats)} Sél.",
             ))
             self.prop_summary.setText(self.tr(
                 f"已选中 <b>{len(feats)}</b> 个地块（地图已同步高亮预览，点击右侧按钮可一次性合并导出）。",
                 f"<b>{len(feats)}</b> parcels selected (highlighted on map; click Export to save as one merged file).",
+                f"<b>{len(feats)}</b> parcelas seleccionadas (resaltadas en el mapa; haga clic en Exportar para combinarlas).",
+                f"<b>{len(feats)}</b> parcelles sélectionnées (surlignées sur la carte ; cliquez sur Exporter pour fusionner).",
             ))
             self.prop_summary.setVisible(True)
         self._preview_selected_features_on_map(feats, zoom=(not self.chk_continuous_pick.isChecked()))
@@ -1261,9 +1335,11 @@ class ParcelDialog(QWidget):
         self.address_table.setRowCount(0)
         self.address_features = []
         self.address_normalized = ""
+        self._current_assessor_url = ""
         self.prop_summary.setVisible(False)
         self.btn_download_address.setEnabled(False)
         self.btn_copy_apn.setEnabled(False)
+        self.btn_open_assessor.setEnabled(False)
         self.btn_export_csv.setEnabled(False)
         self.btn_clear_results.setEnabled(False)
         self.address_result_status.setText("")

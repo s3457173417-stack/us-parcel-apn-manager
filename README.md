@@ -1,13 +1,13 @@
-# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.8.2`)
+# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.0`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![CI](https://github.com/s3457173417-stack/us-parcel-apn-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/s3457173417-stack/us-parcel-apn-manager/actions/workflows/ci.yml)
-[![QGIS 3.22+ / Qt6](https://img.shields.io/badge/QGIS-3.22%2B%20%7C%20Qt6-589632)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
+[![QGIS 3.22 - 4.99](https://img.shields.io/badge/QGIS-3.22%20--%204.99-589632)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20Me%20a%20Coffee%20☕-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/susnzhe)
 
-Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuring **37 live-verified official built-in ArcGIS services (16 statewide + 21 major counties, >50M US parcels)** plus spatially verified 50-state county discovery, custom URL bookmarks, live `QgsRubberBand` map polygon preview, continuous multi-parcel map picking, batch APN list lookup, Assessor property summary card + CSV export, HTTP POST pagination with Esri JSON fallback & cancel, local `SHP/GPKG/GeoJSON/ZIP` scanning, `GPKG/SHP/DXF/GeoJSON` export, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
+Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuring **37 live-verified official built-in ArcGIS services (16 statewide + 21 major counties, >50M US parcels)** plus spatially verified 50-state county discovery, custom URL bookmarks, live `QgsRubberBand` map polygon preview, continuous multi-parcel map picking, batch APN list lookup, Assessor property summary card, **one-click Official Assessor / Parcel Viewer webpage link**, CSV export, HTTP POST pagination with Esri JSON fallback & cancel, local `SHP/GPKG/GeoJSON/ZIP` scanning, `GPKG/SHP/DXF/GeoJSON` export, one-click satellite basemap, and a 4-language UI (`English` default, `简体中文`, `Español`, `Français`).
 
 > ☕ **Support / 赞赏支持**: If this plugin saved you time on your GIS, land development, or surveying projects, feel free to [Buy Me a Coffee on Ko-fi (https://ko-fi.com/susnzhe)](https://ko-fi.com/susnzhe)!
 >
@@ -23,6 +23,14 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuri
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.9.0 — Official Assessor / Viewer Web Link, QGIS 4 Metadata & Search Tags
+- Added **Assessor ↗ (`Open Official Assessor / Parcel Viewer`)** button next to Copy APN using strictly validated `http`/`https` browser links (zero scraping) with 3-tier resolution:
+  1. Direct official URL attribute embedded in the parcel feature (`ASSESSOR_URL`, `PARCEL_URL`, `TAX_URL`, etc.);
+  2. Verified official County Assessor / Statewide GIS Parcel Viewer URL across all **37 built-in sources** (including direct APN deep-linking where supported);
+  3. Clean disabled state with clear tooltip when a dynamic county layer provides no official portal URL.
+- Completed 4-language (`EN` / `ZH` / `ES` / `FR`) translations for multi-select parcel actions and tooltips.
+- Updated `metadata.txt` for QGIS 4 readiness (`qgisMaximumVersion=4.99`, removed deprecated `supportsQt6`) and added high-visibility QGIS Hub search tags (`us-parcels`, `parcel-data`).
 
 ## v0.8.2 — Pure-Language Localization & Toolbar Tooltip Polish
 - Removed hardcoded mixed English/Chinese toolbar tooltip, local scanner status labels, and network/CRS error messages so `English`, `Español`, and `Français` modes contain zero stray Chinese text.

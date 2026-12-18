@@ -1,5 +1,7 @@
+from urllib.parse import quote, urlparse
+
 PLUGIN_NAME = "US Parcel / APN Data Manager"
-PLUGIN_VERSION = "0.8.2"
+PLUGIN_VERSION = "0.9.0"
 SETTINGS_ROOT = "ParcelAPNDataManager"
 
 ONLINE_SOFT_LIMIT = 50000
@@ -761,3 +763,158 @@ LEGAL_FIELD_CANDIDATES = [
     "PRPRTYDSCRP", "LEGAL", "LEGAL_DESC", "SUBNAME", "SUBDIVISION",
     "subdivision", "plat_name",
 ]
+
+URL_FIELD_CANDIDATES = [
+    "ASSESSOR_URL", "assessor_url", "PARCEL_URL", "parcel_url",
+    "PROPERTY_URL", "property_url", "TAX_URL", "tax_url",
+    "REPORT_URL", "report_url", "PRC_URL", "prc_url",
+    "ASSESSOR_LINK", "assessor_link", "PARCEL_LINK", "parcel_link",
+    "DETAIL_URL", "detail_url", "WEB_URL", "web_url", "WEBPAGE",
+    "WEBSITE", "website", "HYPERLINK", "hyperlink", "LINK", "link",
+    "URL", "url", "MAP_URL", "map_url", "GIS_URL", "gis_url",
+    "CARD_URL", "card_url", "INFO_URL", "info_url",
+]
+
+_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff")
+
+# Verified official County Assessor / Statewide GIS Parcel Viewer portals for built-in sources.
+ASSESSOR_PORTALS = {
+    "maricopa": {
+        "url": "https://mcassessor.maricopa.gov/",
+        "apn_url": "https://mcassessor.maricopa.gov/mcs/?q={apn}",
+    },
+    "pima": {"url": "https://www.asr.pima.gov/"},
+    "pinal": {"url": "https://www.pinal.gov/458/Assessor"},
+    "yavapai": {"url": "https://gis.yavapaiaz.gov/v4/"},
+    "coconino": {"url": "https://www.coconino.az.gov/117/Assessor"},
+    "yuma": {"url": "https://www.yumacountyaz.gov/government/assessor"},
+    "cochise": {"url": "https://www.cochise.az.gov/"},
+    "navajo": {"url": "https://www.navajocountyaz.gov/Departments/Assessor"},
+    "santa_cruz": {"url": "https://www.santacruzcountyaz.gov/145/Assessor"},
+    "gila": {"url": "https://www.gilacountyaz.gov/government/assessor/index.php"},
+    "apache": {"url": "https://www.apachecountyaz.gov/Assessor"},
+    "ca_los_angeles": {"url": "https://portal.assessor.lacounty.gov/"},
+    "ca_san_diego": {"url": "https://www.sdarcc.gov/"},
+    "ca_riverside": {"url": "https://www.rivcoacr.org/"},
+    "ca_san_bernardino": {"url": "https://arc.sbcounty.gov/"},
+    "tx_harris": {"url": "https://hcad.org/"},
+    "tx_dallas": {"url": "https://www.dallascad.org/"},
+    "tx_travis": {"url": "https://traviscad.org/"},
+    "nc_statewide": {"url": "https://www.nconemap.gov/"},
+    "fl_statewide": {"url": "https://www.floridagio.gov/"},
+    "fl_miami_dade": {"url": "https://www.miamidade.gov/Apps/PA/propertysearch/"},
+    "ny_statewide": {"url": "https://gis.ny.gov/parcels"},
+    "co_statewide": {"url": "https://gis.colorado.gov/Viewer/"},
+    "ut_statewide": {"url": "https://gis.utah.gov/products/sgid/cadastre/parcels/"},
+    "ut_salt_lake": {"url": "https://www.saltlakecounty.gov/assessor/"},
+    "ut_utah": {"url": "https://www.utahcounty.gov/LandRecords/Index.asp"},
+    "wa_statewide": {"url": "https://geo.wa.gov/"},
+    "wi_statewide": {"url": "https://www.sco.wisc.edu/parcels/data/"},
+    "nj_statewide": {"url": "https://njgin.nj.gov/"},
+    "va_statewide": {"url": "https://vgin.vdem.virginia.gov/"},
+    "in_statewide": {"url": "https://www.indianamap.org/"},
+    "ma_statewide": {"url": "https://www.mass.gov/info-details/massgis-data-property-tax-parcels"},
+    "ct_statewide": {"url": "https://geodata.ct.gov/"},
+    "mn_statewide": {"url": "https://gis.data.mn.gov/"},
+    "ar_statewide": {"url": "https://geodata.gis.arkansas.gov/"},
+    "id_statewide": {"url": "https://gis.idaho.gov/"},
+    "de_statewide": {"url": "https://firstmap.delaware.gov/"},
+}
+
+for _src_key, _portal in ASSESSOR_PORTALS.items():
+    if _src_key in ONLINE_SOURCES:
+        ONLINE_SOURCES[_src_key]["assessor_url"] = _portal.get("url", "")
+        if _portal.get("apn_url"):
+            ONLINE_SOURCES[_src_key]["assessor_apn_url"] = _portal["apn_url"]
+
+
+def sanitize_http_url(raw_url):
+    """Validate and return a safe http/https URL string, or empty string if invalid/unsafe."""
+    text = str(raw_url or "").strip()
+    if not text or any(ch.isspace() for ch in text):
+        return ""
+    parsed = urlparse(text)
+    if parsed.scheme.lower() not in ("http", "https"):
+        return ""
+    if not parsed.netloc or "." not in parsed.netloc:
+        return ""
+    return text
+
+
+def _match_builtin_portal(source_cfg):
+    if not isinstance(source_cfg, dict):
+        return {}
+    if source_cfg.get("assessor_apn_url") or source_cfg.get("assessor_url"):
+        return {
+            "url": source_cfg.get("assessor_url", ""),
+            "apn_url": source_cfg.get("assessor_apn_url", ""),
+        }
+    short_name = str(source_cfg.get("short_name") or "").strip().lower()
+    layer_url = str(source_cfg.get("layer_url") or "").strip().rstrip("/").lower()
+    for key, src in ONLINE_SOURCES.items():
+        if short_name and str(src.get("short_name") or "").strip().lower() == short_name:
+            return ASSESSOR_PORTALS.get(key, {})
+        if layer_url and str(src.get("layer_url") or "").strip().rstrip("/").lower() == layer_url:
+            return ASSESSOR_PORTALS.get(key, {})
+    return {}
+
+
+def resolve_official_parcel_url(feature, source_cfg=None, apn_hint=""):
+    """Resolve an official Assessor/Parcel Viewer URL with strict 3-tier fallback.
+
+    Tier 1: Valid http/https URL stored directly in the parcel feature's official attributes.
+    Tier 2: Verified built-in County Assessor direct APN URL template or official GIS/Assessor portal.
+    Tier 3: Empty string when no verified official URL is available.
+
+    Returns (url, kind) where kind is 'attribute', 'assessor_direct', 'portal', or ''.
+    """
+    props = (feature or {}).get("properties") or {}
+    lower_map = {str(k).lower(): v for k, v in props.items()}
+
+    # Tier 1a: Explicit known URL fields
+    for field in URL_FIELD_CANDIDATES:
+        val = props.get(field)
+        if val is None:
+            val = lower_map.get(field.lower())
+        safe = sanitize_http_url(val)
+        if safe and not safe.lower().split("?", 1)[0].endswith(_IMAGE_EXTS):
+            return safe, "attribute"
+
+    # Tier 1b: Any attribute mentioning url/link/web containing an http(s) non-image link
+    for k, v in props.items():
+        kl = str(k).lower()
+        if any(tok in kl for tok in ("url", "link", "web", "assessor", "tax", "parcel")):
+            safe = sanitize_http_url(v)
+            if safe and not safe.lower().split("?", 1)[0].endswith(_IMAGE_EXTS):
+                return safe, "attribute"
+
+    # Tier 2: Built-in official Assessor direct APN link or official county/state portal
+    portal = _match_builtin_portal(source_cfg)
+    if portal:
+        apn_val = str(apn_hint or "").strip()
+        if not apn_val:
+            apn_fields = []
+            if isinstance(source_cfg, dict) and source_cfg.get("address_apn_field"):
+                apn_fields.append(source_cfg["address_apn_field"])
+            apn_fields.extend(APN_FIELD_CANDIDATES)
+            for af in apn_fields:
+                v = props.get(af)
+                if v is None:
+                    v = lower_map.get(str(af).lower())
+                if v is not None and str(v).strip():
+                    apn_val = str(v).strip()
+                    break
+
+        apn_tpl = portal.get("apn_url", "")
+        if apn_tpl and apn_val:
+            candidate = apn_tpl.format(apn=quote(apn_val, safe="-"))
+            safe = sanitize_http_url(candidate)
+            if safe:
+                return safe, "assessor_direct"
+
+        safe = sanitize_http_url(portal.get("url", ""))
+        if safe:
+            return safe, "portal"
+
+    # Tier 3: No verified official URL available
+    return "", ""
