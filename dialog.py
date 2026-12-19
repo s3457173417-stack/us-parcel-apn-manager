@@ -1078,10 +1078,14 @@ class ParcelDialog(QWidget):
         if not continuous:
             self.address_table.setRowCount(0)
             self.address_features = []
+            self._current_assessor_url = ""
+            self.prop_summary.setVisible(False)
             self.btn_download_address.setEnabled(False)
             self.btn_copy_apn.setEnabled(False)
+            self.btn_open_assessor.setEnabled(False)
             self.btn_export_csv.setEnabled(False)
             self.btn_clear_results.setEnabled(False)
+            self._clear_preview()
         self.address_result_status.setText(self.tr("正在查询点击位置地块…", "Querying parcel at clicked point…"))
 
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -1842,6 +1846,12 @@ class ParcelDialog(QWidget):
                 f"[{src_name}] {len(self.address_features)} match(es) — previewed on map; select 1 or more to export.",
             ))
         else:
+            self._current_assessor_url = ""
+            self.btn_download_address.setEnabled(False)
+            self.btn_copy_apn.setEnabled(False)
+            self.btn_open_assessor.setEnabled(False)
+            self.btn_export_csv.setEnabled(False)
+            self.btn_clear_results.setEnabled(False)
             self.prop_summary.setVisible(False)
             self._clear_preview()
             self.address_result_status.setText(self.tr(
@@ -1860,9 +1870,11 @@ class ParcelDialog(QWidget):
 
         self.address_table.setRowCount(0)
         self.address_features = []
+        self._current_assessor_url = ""
         self.prop_summary.setVisible(False)
         self.btn_download_address.setEnabled(False)
         self.btn_copy_apn.setEnabled(False)
+        self.btn_open_assessor.setEnabled(False)
         self.btn_export_csv.setEnabled(False)
         self.btn_clear_results.setEnabled(False)
         self._clear_preview()
