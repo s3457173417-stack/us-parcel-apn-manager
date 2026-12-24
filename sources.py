@@ -3,7 +3,7 @@ from urllib.parse import quote, urlparse
 from .i18n import LANGUAGES
 
 PLUGIN_NAME = "US Parcel / APN Data Manager"
-PLUGIN_VERSION = "0.9.3"
+PLUGIN_VERSION = "0.9.4"
 SETTINGS_ROOT = "ParcelAPNDataManager"
 
 ONLINE_SOFT_LIMIT = 50000

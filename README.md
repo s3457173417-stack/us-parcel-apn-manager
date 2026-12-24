@@ -1,4 +1,4 @@
-# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.3`)
+# <img src="icon.png" width="38" height="38" align="absmiddle" alt="US Parcel / APN Data Manager Logo" /> US Parcel / APN Data Manager for QGIS (`v0.9.4`)
 
 [![QGIS Plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.latest_version&label=QGIS%20Plugin&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
 [![QGIS Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fparcel_apn_manager%2Fjson&query=%24.downloads&label=QGIS%20Downloads&color=589632&logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/parcel_apn_manager/)
@@ -23,6 +23,10 @@ Nationwide US (**All 50 States**) Parcel & APN Data Manager for QGIS — featuri
    - In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, or enable **US Parcel / APN Data Manager** in the Installed tab.
 
 ---
+
+## v0.9.4 — QGIS 4.x / PyQt6 Compatibility Fix
+- **Fixed QGIS 4.x / PyQt6 Network Error Bug ([#2](https://github.com/s3457173417-stack/us-parcel-apn-manager/issues/2))**: Replaced truthiness check `if reply.error():` with explicit `reply.error() != QNetworkReply.NetworkError.NoError` (in PyQt6, strict `Enum` members like `NoError` are always truthy, which previously caused `"Network error: Unknown error"` on all online queries and batch APN lookups in QGIS 4.x).
+- **Full QGIS 4.x / PyQt6 API Hardening**: Migrated `QgsWkbTypes.GeometryType.PolygonGeometry` → `Qgis.GeometryType.Polygon`, guarded `Qgis.LabelPlacement.Horizontal` lazily (without eager legacy fallback evaluation), moved `QAction` import to `QtGui`-first with `QtWidgets` fallback, added synchronous-reply guard + native transfer timeout, and surfaced clear warnings when all batch APN lookups fail.
 
 ## v0.9.3 — Real-Desktop Stress-Test Hardening
 - Ensured the `Assessor ↗` button state, cached URL, property summary card, and map highlight always reset cleanly on zero-match address/batch searches and empty map clicks.

@@ -60,6 +60,12 @@ from qgis.core import (
 )
 from qgis.gui import QgsMapToolEmitPoint, QgsRubberBand
 
+_POLYGON_GEOMETRY = (
+    Qgis.GeometryType.Polygon
+    if hasattr(Qgis, "GeometryType") and hasattr(Qgis.GeometryType, "Polygon")
+    else QgsWkbTypes.GeometryType.PolygonGeometry
+)
+
 from .parcel_io import (
     count_online_parcels,
     detect_apn_field,
@@ -213,7 +219,7 @@ class ParcelDialog(QWidget):
     def _clear_preview(self):
         if self.preview_band is not None:
             try:
-                self.preview_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
+                self.preview_band.reset(_POLYGON_GEOMETRY)
             except Exception as exc:
                 QgsMessageLog.logMessage(str(exc), PLUGIN_NAME, Qgis.MessageLevel.Info)
 
@@ -230,7 +236,7 @@ class ParcelDialog(QWidget):
 
     def _ensure_preview_band(self):
         if self.preview_band is None:
-            self.preview_band = QgsRubberBand(self.canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
+            self.preview_band = QgsRubberBand(self.canvas, _POLYGON_GEOMETRY)
             self.preview_band.setColor(QColor(0, 140, 255, 235))
             self.preview_band.setFillColor(QColor(0, 180, 255, 65))
             self.preview_band.setWidth(2.5)
@@ -1168,6 +1174,7 @@ class ParcelDialog(QWidget):
                 raise RuntimeError(self.tr("请先选择或配置有效的在线数据源。", "Select a valid online parcel source first."))
 
             self.address_features = []
+            batch_errors = []
             self.progress.setValue(0)
             self._cancel_download_flag = False
             self.btn_cancel_extent.setEnabled(True)
@@ -1184,6 +1191,7 @@ class ParcelDialog(QWidget):
                     _, data = search_online_apn(apn, layer_url, apn_fields=cfg.get("apn_search_fields"), result_limit=5)
                     self._append_unique_features(data.get("features") or [])
                 except Exception as exc:
+                    batch_errors.append(str(exc))
                     QgsMessageLog.logMessage(f"Batch APN {apn}: {exc}", PLUGIN_NAME, Qgis.MessageLevel.Info)
         except Exception as exc:
             QMessageBox.warning(self, PLUGIN_NAME, str(exc))
@@ -1195,7 +1203,22 @@ class ParcelDialog(QWidget):
         label = f"Batch ({len(apns)} APNs)"
         self.address_normalized = label
         self._populate_address_results(cfg, label, auto_zoom=True)
-        self.address_table.selectAll()
+        if self.address_features:
+            self.address_table.selectAll()
+        elif batch_errors:
+            first_err = batch_errors[0]
+            self.status.setText(self.tr(
+                f"批量 APN 查询失败：{first_err}",
+                f"Batch APN lookup failed: {first_err}",
+            ))
+            QMessageBox.warning(
+                self,
+                PLUGIN_NAME,
+                self.tr(
+                    f"批量 APN 查询全部失败（{len(batch_errors)}/{len(apns)}）：\n{first_err}",
+                    f"All batch APN lookups failed ({len(batch_errors)}/{len(apns)}):\n{first_err}",
+                ),
+            )
 
     # ---------------- Selection, Property Card, Copy, CSV ----------------
 
@@ -1649,11 +1672,10 @@ class ParcelDialog(QWidget):
                 pal = QgsPalLayerSettings()
                 pal.enabled = True
                 pal.fieldName = apn_field
-                pal.placement = getattr(
-                    getattr(Qgis, "LabelPlacement", None),
-                    "Horizontal",
-                    QgsPalLayerSettings.Placement.Horizontal,
-                )
+                if hasattr(Qgis, "LabelPlacement") and hasattr(Qgis.LabelPlacement, "Horizontal"):
+                    pal.placement = Qgis.LabelPlacement.Horizontal
+                else:
+                    pal.placement = QgsPalLayerSettings.Placement.Horizontal
                 pal.scaleVisibility = False
 
                 text_format = QgsTextFormat()

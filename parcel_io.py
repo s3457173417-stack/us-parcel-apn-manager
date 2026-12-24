@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from qgis.PyQt.QtCore import QEventLoop, QTimer, QUrl
-from qgis.PyQt.QtNetwork import QNetworkRequest
+from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.core import (
     Qgis,
     QgsCoordinateReferenceSystem,
@@ -17,6 +17,12 @@ from qgis.core import (
     QgsRectangle,
     QgsVectorLayer,
     QgsWkbTypes,
+)
+
+_POLYGON_GEOMETRY = (
+    Qgis.GeometryType.Polygon
+    if hasattr(Qgis, "GeometryType") and hasattr(Qgis.GeometryType, "Polygon")
+    else QgsWkbTypes.GeometryType.PolygonGeometry
 )
 
 from .sources import (
@@ -112,7 +118,7 @@ def _validate_vector_source(name, source, source_type, companions_ok=True):
         return c
 
     c.valid = True
-    c.geometry_ok = QgsWkbTypes.geometryType(layer.wkbType()) == QgsWkbTypes.GeometryType.PolygonGeometry
+    c.geometry_ok = QgsWkbTypes.geometryType(layer.wkbType()) == _POLYGON_GEOMETRY
     try:
         c.feature_count = int(layer.featureCount())
     except Exception:
@@ -344,22 +350,31 @@ def detect_az_county_by_lonlat(lon, lat, subregion=""):
 
 
 def _await_reply_json(reply, timeout_ms=60000):
-    loop = QEventLoop()
-    timer = QTimer()
-    timer.setSingleShot(True)
-    timer.timeout.connect(loop.quit)
-    reply.finished.connect(loop.quit)
-    timer.start(timeout_ms)
-    loop.exec()
+    timed_out = [False]
+    if not reply.isFinished():
+        loop = QEventLoop()
+        timer = QTimer()
+        timer.setSingleShot(True)
 
-    if not timer.isActive():
+        def _on_timeout():
+            timed_out[0] = True
+            loop.quit()
+
+        timer.timeout.connect(_on_timeout)
+        reply.finished.connect(loop.quit)
+        timer.start(int(timeout_ms))
+        loop.exec()
+        timer.stop()
+
+    if timed_out[0] or not reply.isFinished():
         reply.abort()
         reply.deleteLater()
         raise TimeoutError("Online request timed out.")
-    timer.stop()
 
-    if reply.error():
-        msg = reply.errorString()
+    # Explicit enum comparison is required for PyQt6 / QGIS 4.x where
+    # QNetworkReply.NetworkError is a strict Enum (bool(NoError) is True).
+    if reply.error() != QNetworkReply.NetworkError.NoError:
+        msg = reply.errorString() or str(reply.error())
         reply.deleteLater()
         raise RuntimeError(f"Network error: {msg}")
 
@@ -380,6 +395,8 @@ def _await_reply_json(reply, timeout_ms=60000):
 def _network_get_json(url, timeout_ms=60000):
     request = QNetworkRequest(QUrl(url))
     request.setRawHeader(b"User-Agent", f"QGIS-Parcel-APN-Data-Manager/{PLUGIN_VERSION}".encode("utf-8"))
+    if hasattr(request, "setTransferTimeout"):
+        request.setTransferTimeout(int(timeout_ms))
     reply = QgsNetworkAccessManager.instance().get(request)
     return _await_reply_json(reply, timeout_ms=timeout_ms)
 
@@ -389,6 +406,8 @@ def _network_post_json(url, params, timeout_ms=60000):
     request = QNetworkRequest(QUrl(url))
     request.setRawHeader(b"User-Agent", f"QGIS-Parcel-APN-Data-Manager/{PLUGIN_VERSION}".encode("utf-8"))
     request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/x-www-form-urlencoded")
+    if hasattr(request, "setTransferTimeout"):
+        request.setTransferTimeout(int(timeout_ms))
     payload = urlencode(params).encode("utf-8")
     reply = QgsNetworkAccessManager.instance().post(request, payload)
     return _await_reply_json(reply, timeout_ms=timeout_ms)
